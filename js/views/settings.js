@@ -1,0 +1,136 @@
+import { store } from '../store.js';
+import { icon } from '../icons.js';
+import { toast, confirmDanger } from '../ui.js';
+import { setSoundEnabled, stopPlayback } from '../audio.js';
+import { APP_VERSION_LABEL } from '../version.js';
+
+export function mountSettings(view, ctx) {
+  const state = store.state;
+  const settings = state.settings || {};
+  const baselineEntries = Object.entries(state.baseline || {}).filter(([, item]) => Number.isFinite(item?.noiseMs));
+  const baselineText = baselineEntries.length
+    ? baselineEntries.map(([initial, item]) => initial + ' ' + Math.round(item.noiseMs) + ' ms' + (item.n > 1 ? ' · ' + item.n + ' 次' : '')).join('、')
+    : '还没有建立基线';
+  view.innerHTML = '<section class="settings-page">' +
+    '<div class="page-topbar"><a class="back-link" href="#/">' + icon('back', 18) + '首页</a><span class="soft-chip">' + icon('settings', 14) + ' 设置</span></div>' +
+    '<header class="page-head compact-head"><div><span class="kicker">把这里变成你的小站</span><h1>设置与说明</h1><p class="lede">麦克风、数据、练习偏好都在这里。所有声音都只在当前设备上处理。</p></div></header>' +
+    '<div class="settings-grid">' +
+    '<div class="card settings-card"><div class="card-topline"><span class="kicker">小档案</span><span class="soft-chip">只存在本机</span></div><h2>怎么称呼你？</h2><label class="field"><span>名字或昵称</span><input data-name maxlength="16" placeholder="例如：小雨" value="' + escapeAttr(state.profile?.name || '') + '"></label><p class="tiny">名字会出现在首页问候里，只保存在这台设备上。</p></div>' +
+    '<div class="card settings-card"><div class="card-topline"><span class="kicker">体验</span><span class="soft-chip">按你的习惯</span></div><h2>让练习更舒服</h2>' +
+    toggle('reduceMotion', '减少动画', '如果孩子容易分心，可以关掉漂浮和脉冲动画。', settings.reduceMotion) +
+    toggle('soundEffects', '提示音', '答对、完成时播放轻轻的提示音。', settings.soundEffects !== false) +
+    '<p class="tiny">麦克风处理：为了保留气流的高频细节，工具会请求关闭降噪和自动增益。不同浏览器可能不完全支持。</p></div>' +
+    '<div class="card settings-card"><div class="card-topline"><span class="kicker">麦克风</span><span class="soft-chip">一拳距离</span></div><h2>先让麦克风听清楚</h2><ul class="check-list compact"><li>' + icon('check', 16) + '<span>把麦克风放在嘴巴前方约一拳远，不要正对着吹气口。</span></li><li>' + icon('check', 16) + '<span>先安静两秒，让页面完成环境校准。</span></li><li>' + icon('check', 16) + '<span>如果一直听不到，检查地址栏旁的麦克风权限。</span></li></ul><div class="settings-inline"><a class="btn btn-small btn-primary" href="#/practice/blow">' + icon('wind', 16) + '去吹气测试</a><a class="text-link" href="#/practice/pair">校准不送气基线 ' + icon('arrow', 15) + '</a></div></div>' +
+    '<div class="card settings-card"><div class="card-topline"><span class="kicker">气流基线</span><span class="soft-chip">自动保存</span></div><h2>基线会一直保留</h2><p class="tiny">当前：' + baselineText + '。刷新页面、关闭浏览器或应用升级都不会清空它；只有你重新校准，或点下面的“清除基线”才会替换/删除。</p><div class="settings-inline"><a class="btn btn-small btn-primary" href="#/practice/pair?focus=p&recalibrate=1">' + icon('target', 16) + '重新校准</a><button class="btn btn-small btn-danger" data-clear-baseline' + (baselineEntries.length ? '' : ' disabled') + '>' + icon('trash', 15) + '清除基线</button></div></div>' +
+    '<div class="card settings-card"><div class="card-topline"><span class="kicker">数据</span><span class="soft-chip">' + (state.sessions?.length || 0) + ' 次测评</span></div><h2>你的记录，你说了算</h2><p class="tiny">分数、积分、练习记录和基线保存在浏览器的 localStorage 里，并自动保留一份本机备份。录音不保存；换设备或清理站点数据前建议先“导出记录”。</p><div class="settings-inline"><button class="btn btn-small btn-ghost" data-import>' + icon('upload', 16) + '导入记录</button><input type="file" accept=".json,application/json" data-import-file hidden><button class="btn btn-small btn-ghost" data-export>' + icon('download', 16) + '导出记录</button><button class="btn btn-small btn-danger" data-reset>' + icon('trash', 15) + '清空所有数据</button></div></div>' +
+    '</div>' +
+    '<div class="card about-card"><span class="kicker">关于评分</span><h2>它测什么，不测什么</h2><div class="about-grid"><div><h3>会测</h3><p>送气音从“放开”到“出声”的长度、气流噪声的强度、送气与不送气之间的差、声调轮廓和录音清晰度。</p></div><div><h3>不会测</h3><p>它不做完整的普通话水平测试，也不替代言语治疗。构音器官、听力、语言理解等问题需要专业评估。</p></div></div><p class="tiny">评分是基于声学特征的参考值，会受麦克风、环境噪音和当天状态影响。看趋势比看单次分数更重要。</p><p class="tiny version-line">当前版本 ' + APP_VERSION_LABEL + '</p></div>' +
+    '<p class="disclaimer">' + icon('lock', 15) + ' 隐私：不上传音频，不做声纹识别，不把录音写到磁盘。关闭页面后，本次录音即消失。</p>' +
+    '</section>';
+
+  const nameInput = view.querySelector('[data-name]');
+  nameInput?.addEventListener('change', () => {
+    store.updateProfile({ name: nameInput.value.trim() });
+    toast('名字记住了');
+  });
+  view.querySelectorAll('[data-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const key = button.dataset.toggle;
+      const current = key === 'soundEffects' ? settings.soundEffects !== false : Boolean(settings[key]);
+      const next = !current;
+      store.updateSettings({ [key]: next });
+      settings[key] = next;
+      button.classList.toggle('is-on', next);
+      button.setAttribute('aria-pressed', String(next));
+      applyPreferences();
+    });
+  });
+  view.querySelector('[data-clear-baseline]')?.addEventListener('click', async () => {
+    const confirmed = await confirmDanger({
+      title: '清除气流基线？',
+      message: '清除后，词语练习会重新提示“还没有基线”，直到你重新校准。',
+      detail: '不会删除积分、练习记录或测评记录。',
+      requireCheckbox: '我确认要清除当前气流基线',
+      confirmLabel: '确认清除基线',
+    });
+    if (!confirmed) return;
+    store.clearBaseline();
+    toast('基线已清除');
+    mountSettings(view, ctx);
+  });
+  const importFile = view.querySelector('[data-import-file]');
+  view.querySelector('[data-import]')?.addEventListener('click', () => importFile?.click());
+  importFile?.addEventListener('change', async () => {
+    const file = importFile.files?.[0];
+    if (!file) return;
+    let text = '';
+    try {
+      text = await file.text();
+    } catch {
+      toast('读取文件失败');
+      return;
+    }
+    const confirmed = await confirmDanger({
+      title: '导入成长记录？',
+      message: '这会用备份文件替换当前浏览器里的测评、练习、积分和基线。',
+      detail: '请确认文件来自你自己的“导出记录”。',
+      requireCheckbox: '我确认用这个文件替换当前数据',
+      confirmLabel: '确认导入',
+    });
+    if (!confirmed) return;
+    try {
+      store.importJson(text);
+      toast('记录已导入');
+      window.setTimeout(() => { window.location.hash = '/'; }, 300);
+    } catch (error) {
+      toast(error.message || '导入失败');
+    } finally {
+      importFile.value = '';
+    }
+  });
+  view.querySelector('[data-export]')?.addEventListener('click', exportData);
+  view.querySelector('[data-reset]')?.addEventListener('click', async () => {
+    const confirmed = await confirmDanger({
+      title: '清空所有本机数据？',
+      message: '测评记录、练习记录、积分、基线和设置都会被删除，无法恢复。',
+      detail: '录音本来就不会保存；这个操作只会清除当前浏览器里的数据。',
+      requireText: '删除',
+      confirmLabel: '确认清空所有数据',
+    });
+    if (!confirmed) return;
+    store.reset();
+    toast('已清空本机数据');
+    window.setTimeout(() => {
+      window.location.hash = '/';
+    }, 300);
+  });
+  applyPreferences();
+  return () => stopPlayback();
+}
+
+function toggle(key, title, note, on) {
+  return '<div class="setting-row"><div><strong>' + title + '</strong><small>' + note + '</small></div><button class="toggle ' + (on ? 'is-on' : '') + '" data-toggle="' + key + '" aria-pressed="' + Boolean(on) + '" aria-label="' + title + '"><span></span></button></div>';
+}
+
+function applyPreferences() {
+  const settings = store.state.settings || {};
+  document.documentElement.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
+  setSoundEnabled(settings.soundEffects !== false);
+}
+
+function exportData() {
+  const blob = new Blob([store.exportJson()], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = '风声小站-成长记录.json';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('成长记录已导出');
+}
+
+function escapeAttr(value) {
+  return String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+}

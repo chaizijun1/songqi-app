@@ -1,0 +1,493 @@
+import { assessmentAward, dailyGoalStatus, practiceAward, tierFor } from './points.js';
+
+const STORAGE_KEY = 'songqi-mandarin-coach-v1';
+const BACKUP_KEY = 'songqi-mandarin-coach-v1-backup';
+const MAX_SESSIONS = 30;
+
+const defaultState = () => ({
+  profile: { name: '', age: '' },
+  settings: { reduceMotion: false, soundEffects: true, showPinyin: true },
+  latestReport: null,
+  sessions: [],
+  baseline: {},
+  baselineVersion: 6,
+  algorithmVersion: 6,
+  mastery: {},
+  activity: {},
+  practiceLog: [],
+  points: 0,
+  pointsLedger: [],
+  assessmentBest: null,
+  dailyGoalAwards: {},
+  assessmentAwardDays: {},
+  assessmentPenaltyDays: {},
+  challengeAwards: {},
+  stars: 0,
+  updatedAt: null,
+});
+
+function safeParse(value, fallback) {
+  try {
+    return JSON.parse(value) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const store = {
+  state: defaultState(),
+
+  load() {
+    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(STORAGE_KEY);
+    const backupRaw = typeof localStorage === 'undefined' ? null : localStorage.getItem(BACKUP_KEY);
+    const backup = safeParse(backupRaw, null);
+    let parsed = safeParse(raw, {});
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
+    // If the primary record is missing or has no points yet (for example an old
+    // tab saved over a newer record), recover the points from the backup.
+    if (backup && backup.state && typeof backup.state === 'object') {
+      const primaryAt = Date.parse(parsed.updatedAt || 0) || 0;
+      const backupAt = Date.parse(backup.state.updatedAt || backup.savedAt || 0) || 0;
+      if (!raw || Object.keys(parsed).length === 0) parsed = backup.state;
+      else if (backupAt > primaryAt && Number(backup.state.points) > Number(parsed.points)) {
+        // A stale tab or old code may have saved a lower-points record over a
+        // newer one. Prefer the newer backup if it has more points.
+        parsed.points = backup.state.points;
+        parsed.pointsLedger = backup.state.pointsLedger || parsed.pointsLedger;
+        parsed.updatedAt = backup.state.updatedAt || backup.savedAt;
+      } else if (!Number.isFinite(parsed.points) && Number.isFinite(backup.state.points)) {
+        parsed.points = backup.state.points;
+        if (!Array.isArray(parsed.pointsLedger) || parsed.pointsLedger.length === 0) {
+          parsed.pointsLedger = backup.state.pointsLedger || [];
+        }
+      }
+    }
+    const ledgerPoints = Array.isArray(parsed.pointsLedger)
+      ? parsed.pointsLedger.reduce((sum, entry) => sum + (Number(entry.points) || 0), 0)
+      : 0;
+    if (!Number.isFinite(parsed.points) || (parsed.points === 0 && ledgerPoints > 0)) {
+      parsed.points = ledgerPoints;
+    }
+    this.state = { ...defaultState(), ...parsed };
+    const s = this.state;
+    for (const key of ['sessions', 'practiceLog', 'pointsLedger', 'baseline', 'mastery']) {
+      if (!Array.isArray(s[key]) && key !== 'baseline' && key !== 'mastery') s[key] = [];
+      if ((key === 'baseline' || key === 'mastery') && (!s[key] || typeof s[key] !== 'object')) s[key] = {};
+    }
+    if (!s.activity || typeof s.activity !== 'object') s.activity = {};
+    if (parsed.algorithmVersion !== 6) {
+      // Keep the child's baseline across upgrades. It is only replaced by a new
+      // explicit calibration, or removed from Settings -> "清除基线".
+      s.baselineVersion = 6;
+      s.algorithmVersion = 6;
+      s.assessmentBest = null;
+      s.latestReport = null;
+      s.assessmentAwardDays = {};
+      s.assessmentPenaltyDays = {};
+    }
+    for (const key of ['dailyGoalAwards', 'assessmentAwardDays', 'assessmentPenaltyDays', 'challengeAwards']) {
+      if (!s[key] || typeof s[key] !== 'object' || Array.isArray(s[key])) s[key] = {};
+    }
+    if (!Number.isFinite(parsed.points) || (parsed.points === 0 && Number(parsed.stars) > 0 && !(parsed.pointsLedger || []).length)) {
+      s.points = Number(parsed.stars) || 0;
+    }
+    if (s.assessmentBest === undefined || s.assessmentBest === null) {
+      const scores = s.sessions
+        .filter((session) => session.type === 'assessment' && session.algorithmVersion === 6 && Number.isFinite(session.overall))
+        .map((session) => session.overall);
+      s.assessmentBest = scores.length ? Math.max(...scores) : null;
+    }
+    this.save();
+    return s;
+  },
+
+  save(options = {}) {
+    if (typeof localStorage === 'undefined') return;
+    if (!options.force) {
+      const current = safeParse(localStorage.getItem(STORAGE_KEY), null);
+      const currentAt = Date.parse(current?.updatedAt || 0) || 0;
+      const mineAt = Date.parse(this.state.updatedAt || 0) || 0;
+      if (currentAt > mineAt) {
+        // Never let an older tab overwrite a newer record.
+        return;
+      }
+    }
+    this.state.updatedAt = new Date().toISOString();
+    const serialized = JSON.stringify(this.state);
+    try {
+      localStorage.setItem(STORAGE_KEY, serialized);
+    } catch (error) {
+      console.warn('Could not save progress', error);
+    }
+    try {
+      localStorage.setItem(BACKUP_KEY, JSON.stringify({ savedAt: this.state.updatedAt, state: this.state }));
+    } catch (error) {
+      console.warn('Could not save backup', error);
+    }
+  },
+
+  importJson(value) {
+    const parsed = typeof value === 'string' ? safeParse(value, null) : value;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('这个文件不是风声小站的记录。');
+    this.state = { ...defaultState(), ...parsed };
+    this.save({ force: true });
+    return this.state;
+  },
+
+  reset() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(BACKUP_KEY);
+    } catch {}
+    this.state = defaultState();
+    this.save({ force: true });
+  },
+
+  updateSettings(patch) {
+    this.state.settings = { ...this.state.settings, ...patch };
+    this.save();
+  },
+
+  updateProfile(patch) {
+    this.state.profile = { ...this.state.profile, ...patch };
+    this.save();
+  },
+
+  dayKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  },
+
+  touchActivity() {
+    const today = this.dayKey();
+    this.state.activity[today] = (this.state.activity[today] || 0) + 1;
+    const keys = Object.keys(this.state.activity).sort();
+    while (keys.length > 90) delete this.state.activity[keys.shift()];
+  },
+
+  streak() {
+    const today = new Date();
+    const todayKey = this.dayKey(today);
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const yesterdayKey = this.dayKey(yesterday);
+    let cursor = this.state.activity[todayKey] ? today : this.state.activity[yesterdayKey] ? yesterday : null;
+    if (!cursor) return 0;
+    let count = 0;
+    while (this.state.activity[this.dayKey(cursor)]) {
+      count++;
+      cursor = new Date(cursor);
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return count;
+  },
+
+  todayPracticeEntries() {
+    const today = this.dayKey();
+    return this.state.practiceLog.filter((entry) => this.dayKey(new Date(entry.date)) === today);
+  },
+
+  dailyGoal() {
+    const today = this.dayKey();
+    const status = dailyGoalStatus(this.todayPracticeEntries());
+    return { ...status, awarded: Boolean(this.state.dailyGoalAwards[today]) };
+  },
+
+  todayPoints() {
+    const today = this.dayKey();
+    return this.state.pointsLedger
+      .filter((entry) => this.dayKey(new Date(entry.date)) === today)
+      .reduce((sum, entry) => sum + (entry.points || 0), 0);
+  },
+
+  addLedger(kind, points, reason, meta = {}) {
+    if (!points) return;
+    this.state.pointsLedger.unshift({
+      id: 'l-' + Date.now() + '-' + Math.random().toString(16).slice(2, 7),
+      date: new Date().toISOString(),
+      kind,
+      points,
+      reason,
+      ...meta,
+    });
+    this.state.pointsLedger = this.state.pointsLedger.slice(0, 120);
+  },
+
+  applyPoints(delta) {
+    const before = Number(this.state.points) || 0;
+    this.state.points = Math.max(0, Math.round(before + delta));
+    return this.state.points - before;
+  },
+
+  announceAward(award) {
+    if (typeof window === 'undefined' || !award) return;
+    window.dispatchEvent(new CustomEvent('songqi:points', { detail: award }));
+  },
+
+  updateMastery(initial, score) {
+    if (!initial || !Number.isFinite(score)) return;
+    const existing = this.state.mastery[initial] || { attempts: 0, best: 0, last: 0, sum: 0 };
+    existing.attempts += 1;
+    existing.last = Math.round(score);
+    existing.best = Math.max(existing.best, Math.round(score));
+    existing.sum += score;
+    existing.average = Math.round(existing.sum / existing.attempts);
+    existing.updatedAt = new Date().toISOString();
+    this.state.mastery[initial] = existing;
+  },
+
+  recordAssessment(report) {
+    const today = this.dayKey();
+    const previousBest = Number.isFinite(this.state.assessmentBest) ? this.state.assessmentBest : null;
+    const award = assessmentAward({
+      score: report.overall,
+      previousBest,
+      sameDayAward: Boolean(this.state.assessmentAwardDays[today]),
+      sameDayPenalty: Boolean(this.state.assessmentPenaltyDays[today]),
+    });
+
+    if (award.newBest) {
+      this.state.assessmentBest = Math.max(previousBest ?? 0, report.overall);
+    }
+
+    const before = Number(this.state.points) || 0;
+    let applied = 0;
+    if (award.points > 0) {
+      applied = this.applyPoints(award.points);
+      this.state.assessmentAwardDays[today] = true;
+    }
+    if (award.deduction < 0) {
+      applied = this.applyPoints(award.deduction);
+      this.state.assessmentPenaltyDays[today] = true;
+      if (applied === 0) {
+        award.deduction = 0;
+        award.reason = '分数偏低，但积分已经是 0，不再倒扣；先练习再测。';
+      }
+    }
+    award.applied = applied;
+    award.pointsBefore = before;
+    award.pointsAfter = this.state.points;
+    award.best = this.state.assessmentBest;
+    report.award = award;
+
+    this.state.latestReport = sanitizeReport(report);
+    const summary = {
+      id: 'a-' + Date.now(),
+      type: 'assessment',
+      algorithmVersion: 6,
+      date: new Date().toISOString(),
+      overall: report.overall,
+      aspiration: report.aspirationIndex,
+      tone: report.tone,
+      clarity: report.clarity,
+      weak: report.weak.map((item) => item.aspirated),
+      initials: report.pairs.map((pair) => pair.initials).flat(),
+      points: applied,
+      delta: award.delta,
+      best: this.state.assessmentBest,
+    };
+    this.state.sessions.unshift(summary);
+    this.state.sessions = this.state.sessions.slice(0, MAX_SESSIONS);
+
+    for (const pair of report.pairs) {
+      if (!pair.asp || !pair.unasp) continue;
+      this.updateMastery(pair.asp.initial, pair.asp.score);
+      this.updateMastery(pair.unasp.initial, pair.unasp.score);
+      const baseline = pair.unasp.measurement;
+      if (baseline && Number.isFinite(baseline.noiseMs)) {
+        const noiseStats = baseline.stats?.noiseMs;
+        const samples = Array.isArray(noiseStats?.values) ? noiseStats.values : [baseline.noiseMs];
+        this.state.baseline[pair.unasp.initial] = {
+          noiseMs: baseline.noiseMs,
+          prominenceDb: Number(baseline.prominenceDb?.toFixed?.(2) ?? baseline.prominenceDb),
+          samples,
+          n: samples.length,
+          mad: Number((noiseStats?.mad ?? 0).toFixed?.(2) ?? noiseStats?.mad ?? 0),
+          updatedAt: new Date().toISOString(),
+        };
+      }
+    }
+
+    if (applied !== 0) {
+      this.addLedger('assessment', applied, award.reason, {
+        score: report.overall,
+        delta: award.delta,
+        tier: tierFor(report.overall).label,
+      });
+    }
+    this.touchActivity();
+    this.save();
+    this.announceAward({ ...award, kind: 'assessment' });
+    return award;
+  },
+
+  clearBaseline(initial = null) {
+    if (initial) delete this.state.baseline[initial];
+    else this.state.baseline = {};
+    this.save();
+  },
+
+  getBaseline(initial) {
+    if (!initial) return null;
+    return this.state.baseline[initial] || null;
+  },
+
+  setBaseline(initial, measurement) {
+    if (!initial || !measurement || !Number.isFinite(measurement.noiseMs)) return;
+    const previous = this.state.baseline[initial] || {};
+    const samples = [...(Array.isArray(previous.samples) ? previous.samples : []), measurement.noiseMs].slice(-12);
+    const summary = summarizeSamples(samples);
+    this.state.baseline[initial] = {
+      noiseMs: summary.median,
+      prominenceDb: Number(measurement.prominenceDb?.toFixed?.(2) ?? measurement.prominenceDb),
+      samples,
+      n: samples.length,
+      mad: Number(summary.mad.toFixed?.(2) ?? summary.mad),
+      updatedAt: new Date().toISOString(),
+    };
+    this.save();
+  },
+
+  awardChallenge({ mode, count, blockAvg = 0, cumulativeAvg = 0 }) {
+    if (!mode || !Number.isFinite(count)) return 0;
+    const day = this.dayKey();
+    if (!this.state.challengeAwards[day] || typeof this.state.challengeAwards[day] !== 'object') this.state.challengeAwards[day] = {};
+    const awards = this.state.challengeAwards[day];
+    if (!Array.isArray(awards[mode])) awards[mode] = [];
+    let total = 0;
+    const reasons = [];
+    const mark = (key, points, reason) => {
+      if (awards[mode].includes(key)) return;
+      awards[mode].push(key);
+      total += points;
+      reasons.push(reason);
+    };
+    if (count % 20 === 0 && blockAvg >= 75) mark('block:' + count, 5, '第 ' + count + ' 组达标');
+    if (count === 100 && cumulativeAvg >= 75) mark('bonus:100', 15, '闯关 100 组奖励');
+    if (count === 200 && cumulativeAvg >= 75) mark('bonus:200', 30, '闯关 200 组奖励');
+    if (count === 200 && cumulativeAvg >= 75) mark('complete:200', 20, '本轮闯关完成');
+    if (!total) return 0;
+    const applied = this.applyPoints(total);
+    this.addLedger('challenge', applied, reasons.join('；'), { mode, count });
+    this.save();
+    this.announceAward({ kind: 'challenge', mode, count, applied, points: applied, reason: reasons.join('；') });
+    return applied;
+  },
+
+  recordPractice({ type, initial = null, score = null }) {
+    const day = this.dayKey();
+    const beforeEntries = this.todayPracticeEntries();
+    const firstOfType = !beforeEntries.some((entry) => entry.type === type);
+    this.state.practiceLog.unshift({
+      id: 'p-' + Date.now() + '-' + Math.random().toString(16).slice(2, 7),
+      type,
+      initial,
+      score: Number.isFinite(score) ? Math.round(score) : null,
+      date: new Date().toISOString(),
+    });
+    this.state.practiceLog = this.state.practiceLog.slice(0, 120);
+    if (initial) this.updateMastery(initial, score);
+
+    const afterEntries = this.todayPracticeEntries();
+    const goal = dailyGoalStatus(afterEntries);
+    const practice = practiceAward(score, firstOfType);
+    let dailyBonus = 0;
+    if (goal.met && !this.state.dailyGoalAwards[day]) {
+      dailyBonus = goal.bonus;
+      this.state.dailyGoalAwards[day] = true;
+    }
+    const total = practice.total + dailyBonus;
+    const applied = this.applyPoints(total);
+    if (practice.total) this.addLedger('practice', practice.total, practice.reason, { type, score });
+    if (dailyBonus) this.addLedger('daily', dailyBonus, '今日练习目标达成：3 次 / 2 类');
+    this.touchActivity();
+    this.save();
+
+    const award = {
+      kind: 'practice',
+      points: total,
+      applied,
+      base: practice.base,
+      quality: practice.quality,
+      dailyBonus,
+      reason: dailyBonus ? '练习积分 + 每日目标奖励' : practice.reason,
+      goal,
+      type,
+      score,
+    };
+    this.announceAward(award);
+    return award;
+  },
+
+  sessionCount() {
+    const assessmentCount = this.state.sessions.filter((session) => session.type === 'assessment').length;
+    const practiceCount = this.state.practiceLog.length;
+    return { assessmentCount, practiceCount };
+  },
+
+  latestAssessment() {
+    return this.state.sessions.find((session) => session.type === 'assessment' && session.algorithmVersion === 6) || null;
+  },
+
+  exportJson() {
+    return JSON.stringify(this.state, null, 2);
+  },
+};
+
+function sanitizeReport(report) {
+  return {
+    ...report,
+    pairs: report.pairs.map((pair) => ({
+      ...pair,
+      asp: pair.asp ? sanitizeItem(pair.asp) : null,
+      unasp: pair.unasp ? sanitizeItem(pair.unasp) : null,
+    })),
+  };
+}
+
+function sanitizeItem(item) {
+  const measurement = item.measurement ? { ...item.measurement } : null;
+  if (measurement) {
+    delete measurement.waveform;
+    delete measurement.f0Values;
+    if (measurement.tone) {
+      measurement.tone = {
+        ...measurement.tone,
+        contour: (measurement.tone.contour || []).filter((_, index) => index % 2 === 0),
+      };
+    }
+  }
+  const clean = { ...item, measurement };
+  delete clean.recording;
+  return clean;
+}
+
+export const DAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
+
+export function formatDate(iso) {
+  const date = new Date(iso);
+  return date.getMonth() + 1 + '月' + date.getDate() + '日';
+}
+
+export function relativeDate(iso) {
+  const date = new Date(iso);
+  const now = new Date();
+  const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000);
+  if (days <= 0) return '今天';
+  if (days === 1) return '昨天';
+  if (days < 7) return days + ' 天前';
+  return formatDate(iso);
+}
+
+function summarizeSamples(values) {
+  const sorted = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  if (!sorted.length) return { median: 0, mad: 0 };
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const deviations = sorted.map((value) => Math.abs(value - median)).sort((a, b) => a - b);
+  const mad = deviations.length % 2 ? deviations[mid] : (deviations[mid - 1] + deviations[mid]) / 2;
+  return { median, mad };
+}
+
