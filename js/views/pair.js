@@ -78,6 +78,7 @@ export function mountPair(view, ctx) {
       '<div class="setup-note"><span class="setup-icon">' + icon('wave', 20) + '</span><div><strong>先听，再读；每组只差一口气</strong><small>系统会比较“放开到出声”的长度和气流强度。题库里有 ' + pool.length + ' 对，随机抽取不重复。</small></div></div>' +
       '<div class="setup-actions"><button class="btn btn-primary btn-large" data-start-pairs>' + icon('mic', 20) + '开始对比 ' + selectedCount + ' 组</button><a class="btn btn-ghost" href="#/practice">先回去</a></div>' +
       '</div>' +
+(IS_PAID ? '' : '<div class="edition-note">体验版：每个音 10 个词、每个难度 1 对，无限闯关关闭；专业版解锁完整题库和无限闯关。</div>') +
       (IS_PAID ? '<div class="challenge-card"><span class="challenge-flame">' + icon('flame', 24) + '</span><div><span class="kicker">无限闯关</span><h3>混合 200 组，连续挑战</h3><p>不分组、不选题量；每完成 20 组，块均分达到 75 分得积分。100 组、200 组和通关还有额外奖励。</p></div><button class="btn btn-primary" data-challenge-pairs>开始闯关</button></div>' : '') +
       '</section>';
 

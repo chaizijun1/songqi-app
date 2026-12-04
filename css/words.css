@@ -1142,3 +1142,14 @@
     width: 100%;
   }
 }
+
+.edition-note {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px dashed rgba(233, 105, 75, 0.28);
+  border-radius: 14px;
+  background: rgba(255, 248, 238, 0.8);
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  line-height: 1.7;
+}
