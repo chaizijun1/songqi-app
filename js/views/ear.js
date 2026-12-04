@@ -47,6 +47,12 @@ export function mountEar(view, ctx) {
     return copy;
   }
 
+  function syncSetupCount() {
+    const label = view.querySelector('[data-ear-count-label]');
+    const total = poolFor(focus).length;
+    if (label) label.textContent = '已选 ' + selectedCount + ' 轮 · 题库 ' + total + ' 对';
+  }
+
   function setup() {
     challenge = false;
     challengeScores = [];
@@ -60,7 +66,7 @@ export function mountEar(view, ctx) {
       '<div class="chip-row focus-chips">' + ['all', ...INITIALS].map((initial) => '<a class="filter-chip ' + (initial === focus ? 'is-active' : '') + '" href="#/practice/ear?focus=' + initial + '&difficulty=' + selectedDifficulty + '&count=' + selectedCount + '">' + (initial === 'all' ? '全部' : initial) + '</a>').join('') + '</div>' +
       '<div class="chip-row difficulty-chips">' + DIFFICULTIES.map((level) => '<a class="filter-chip ' + (level === selectedDifficulty ? 'is-active' : '') + '" href="#/practice/ear?focus=' + focus + '&difficulty=' + level + '&count=' + selectedCount + '">' + DIFFICULTY_LABELS[level] + '</a>').join('') + '</div>' +
       '<div class="card setup-card">' +
-      '<div class="setup-block"><div class="setup-label"><span class="kicker">题目数量</span><span class="soft-chip">题库 ' + pool.length + ' 对</span></div><div class="count-choices">' + [5, 10, 20, 50].map((n) => '<button class="count-chip ' + (selectedCount === n ? 'is-active' : '') + '" data-ear-count="' + n + '">' + n + ' 轮</button>').join('') +
+      '<div class="setup-block"><div class="setup-label"><span class="kicker">题目数量</span><span class="soft-chip" data-ear-count-label>已选 ' + selectedCount + ' 轮 · 题库 ' + pool.length + ' 对</span></div><div class="count-choices">' + [5, 10, 20, 50].map((n) => '<button class="count-chip ' + (selectedCount === n ? 'is-active' : '') + '" data-ear-count="' + n + '">' + n + ' 轮</button>').join('') +
       '<label class="count-custom"><span>自定义</span><input type="number" min="1" max="' + pool.length + '" value="' + selectedCount + '" data-ear-custom inputmode="numeric"> <span>轮</span></label></div></div>' +
       '<div class="setup-note"><span class="setup-icon">' + icon('headphones', 20) + '</span><div><strong>戴耳机或安静环境更好</strong><small>每轮可以重听；听不出来也没关系，错了会告诉你是哪一个。题库会随机抽题，不会每次一样。</small></div></div>' +
       '<div class="setup-actions"><button class="btn btn-primary btn-large" data-ear-start>' + icon('play', 20) + '开始这 ' + selectedCount + ' 轮</button><a class="btn btn-ghost" href="#/practice">先回去</a></div>' +
@@ -96,8 +102,7 @@ export function mountEar(view, ctx) {
     view.querySelectorAll('[data-ear-count]').forEach((button) => button.classList.toggle('is-active', Number(button.dataset.earCount) === selectedCount));
     const start = view.querySelector('[data-ear-start]');
     if (start) start.innerHTML = icon('play', 20) + '开始这 ' + selectedCount + ' 轮';
-    const chip = view.querySelector('.setup-label .soft-chip');
-    if (chip) chip.textContent = '题库 ' + pool.length + ' 对';
+    syncSetupCount();
   }
 
   function startChallenge() {

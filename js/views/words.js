@@ -43,6 +43,11 @@ export function mountWords(view, ctx) {
     return Math.max(1, Math.min(Math.round(parsed), max));
   }
 
+  function syncSetupCount() {
+    const progress = view.querySelector('[data-word-progress]');
+    if (progress) progress.innerHTML = '<strong>' + selectedCount + '</strong><span>个 · 题库 ' + bankCount + '</span>';
+  }
+
   function setup() {
     challenge = false;
     challengeScores = [];
@@ -51,7 +56,7 @@ export function mountWords(view, ctx) {
     stopPlayback();
     view.innerHTML = '<section class="practice-setup">' +
       '<div class="page-topbar"><a class="back-link" href="#/practice">' + icon('back', 18) + '练习场</a><span class="soft-chip">' + icon('book', 14) + ' 词语闯关</span></div>' +
-      '<header class="page-head compact-head"><div><span class="kicker">词语闯关 · 题库</span><h1>这次想读多少个词？</h1><p class="lede">先选音组，再选题量。题目会从题库里随机抽取，不会每次都一样。</p></div><div class="word-progress"><strong>' + bankCount + '</strong><span>个 ' + focus + ' 词</span></div></header>' +
+      '<header class="page-head compact-head"><div><span class="kicker">词语闯关 · 题库</span><h1>这次想读多少个词？</h1><p class="lede">先选音组，再选题量。题目会从题库里随机抽取，不会每次都一样。</p></div><div class="word-progress" data-word-progress><strong>' + selectedCount + '</strong><span>个 · 题库 ' + bankCount + '</span></div></header>' +
       '<div class="chip-row focus-chips">' + INITIALS.map((initial) => '<a class="filter-chip ' + (initial === focus ? 'is-active' : '') + '" href="#/practice/words?focus=' + initial + '&difficulty=' + selectedDifficulty + '&count=' + selectedCount + '">' + initial + '</a>').join('') + '</div>' +
       '<div class="chip-row difficulty-chips">' + DIFFICULTIES.map((level) => '<a class="filter-chip ' + (level === selectedDifficulty ? 'is-active' : '') + '" href="#/practice/words?focus=' + focus + '&difficulty=' + level + '&count=' + selectedCount + '">' + DIFFICULTY_LABELS[level] + '</a>').join('') + '</div>' +
       '<div class="card setup-card">' +
@@ -74,6 +79,7 @@ export function mountWords(view, ctx) {
     custom?.addEventListener('input', () => {
       selectedCount = clampCount(custom.value, bankCount);
       view.querySelectorAll('[data-count]').forEach((button) => button.classList.toggle('is-active', Number(button.dataset.count) === selectedCount));
+      syncSetupCount();
     });
     custom?.addEventListener('change', () => {
       selectedCount = clampCount(custom.value, bankCount);
@@ -88,6 +94,7 @@ export function mountWords(view, ctx) {
     const custom = view.querySelector('[data-custom-count]');
     if (custom) custom.value = String(selectedCount);
     view.querySelectorAll('[data-count]').forEach((button) => button.classList.toggle('is-active', Number(button.dataset.count) === selectedCount));
+    syncSetupCount();
   }
 
   function startChallenge() {

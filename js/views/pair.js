@@ -53,6 +53,12 @@ export function mountPair(view, ctx) {
     return copy;
   }
 
+  function syncSetupCount() {
+    const progress = view.querySelector('[data-pair-progress]');
+    const total = poolFor(focus).length;
+    if (progress) progress.innerHTML = '<strong>' + selectedCount + '</strong><span>对 · 题库 ' + total + '</span>';
+  }
+
   function setup() {
     challenge = false;
     challengeScores = [];
@@ -62,7 +68,7 @@ export function mountPair(view, ctx) {
     selectedCount = clampCount(selectedCount, pool.length);
     view.innerHTML = '<section class="practice-setup">' +
       '<div class="page-topbar"><a class="back-link" href="#/practice">' + icon('back', 18) + '练习场</a><span class="soft-chip">' + icon('wave', 14) + ' 对比实验室</span></div>' +
-      '<header class="page-head compact-head"><div><span class="kicker">最小对立对 · 题库</span><h1>这次想对比几组？</h1><p class="lede">每组读一次不送气、一次送气。题目从题库随机抽取，可以只练一组，也可以连续对比多组。</p></div><div class="word-progress"><strong>' + pool.length + '</strong><span>对题库</span></div></header>' +
+      '<header class="page-head compact-head"><div><span class="kicker">最小对立对 · 题库</span><h1>这次想对比几组？</h1><p class="lede">每组读一次不送气、一次送气。题目从题库随机抽取，可以只练一组，也可以连续对比多组。</p></div><div class="word-progress" data-pair-progress><strong>' + selectedCount + '</strong><span>对 · 题库 ' + pool.length + '</span></div></header>' +
       '<div class="chip-row focus-chips">' + ['all', ...INITIALS].map((initial) => '<a class="filter-chip ' + (initial === focus ? 'is-active' : '') + '" href="#/practice/pair?focus=' + initial + '&difficulty=' + selectedDifficulty + '&count=' + selectedCount + '">' + (initial === 'all' ? '全部' : initial) + '</a>').join('') + '</div>' +
       '<div class="chip-row difficulty-chips">' + DIFFICULTIES.map((level) => '<a class="filter-chip ' + (level === selectedDifficulty ? 'is-active' : '') + '" href="#/practice/pair?focus=' + focus + '&difficulty=' + level + '&count=' + selectedCount + '">' + DIFFICULTY_LABELS[level] + '</a>').join('') + '</div>' +
       '<div class="card setup-card">' +
@@ -101,6 +107,7 @@ export function mountPair(view, ctx) {
     view.querySelectorAll('[data-pair-count]').forEach((button) => button.classList.toggle('is-active', Number(button.dataset.pairCount) === selectedCount));
     const start = view.querySelector('[data-start-pairs]');
     if (start) start.innerHTML = icon('mic', 20) + '开始对比 ' + selectedCount + ' 组';
+    syncSetupCount();
   }
 
   function startChallenge() {
