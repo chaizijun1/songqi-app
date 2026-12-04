@@ -314,7 +314,8 @@ export function playUrl(url, options = {}) {
 }
 
 export function playModel(name, options = {}) {
-  return playUrl('assets/audio/' + name + '.mp3', options);
+  const base = window.__SONGQI_AUDIO_BASE__ || 'assets/audio/';
+  return playUrl(base + encodeURIComponent(name) + '.mp3', options);
 }
 
 export function speak(text, options = {}) {

@@ -1,4 +1,5 @@
 import { EAR_PAIRS, SOUNDS } from '../data.js';
+import { IS_PAID } from '../edition.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { playModel, speak, stopPlayback, successChime, softChime } from '../audio.js';
@@ -71,7 +72,7 @@ export function mountEar(view, ctx) {
       '<div class="setup-note"><span class="setup-icon">' + icon('headphones', 20) + '</span><div><strong>戴耳机或安静环境更好</strong><small>每轮可以重听；听不出来也没关系，错了会告诉你是哪一个。题库会随机抽题，不会每次一样。</small></div></div>' +
       '<div class="setup-actions"><button class="btn btn-primary btn-large" data-ear-start>' + icon('play', 20) + '开始这 ' + selectedCount + ' 轮</button><a class="btn btn-ghost" href="#/practice">先回去</a></div>' +
       '</div>' +
-      '<div class="challenge-card"><span class="challenge-flame">' + icon('flame', 24) + '</span><div><span class="kicker">无限闯关</span><h3>混合 200 轮，连续挑战</h3><p>不分组、不选题量；每 20 轮块均分达到 75 分得积分。100 轮、200 轮和通关还有额外奖励。</p></div><button class="btn btn-primary" data-challenge-ear>开始闯关</button></div>' +
+      (IS_PAID ? '<div class="challenge-card"><span class="challenge-flame">' + icon('flame', 24) + '</span><div><span class="kicker">无限闯关</span><h3>混合 200 轮，连续挑战</h3><p>不分组、不选题量；每 20 轮块均分达到 75 分得积分。100 轮、200 轮和通关还有额外奖励。</p></div><button class="btn btn-primary" data-challenge-ear>开始闯关</button></div>' : '') +
       '</section>';
 
     view.querySelectorAll('[data-ear-count]').forEach((button) => {
@@ -91,7 +92,7 @@ export function mountEar(view, ctx) {
       updateCount();
     });
     view.querySelector('[data-ear-start]').addEventListener('click', startSession);
-    view.querySelector('[data-challenge-ear]').addEventListener('click', startChallenge);
+    view.querySelector('[data-challenge-ear]')?.addEventListener('click', startChallenge);
   }
 
   function updateCount() {
