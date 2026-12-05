@@ -121,7 +121,7 @@ async function render() {
     if (typeof result === 'function') cleanup = result;
     view.classList.add('view-enter');
     window.setTimeout(() => view.classList.remove('view-enter'), 600);
-    document.title = (view.querySelector('h1')?.textContent || '风声小站') + ' · 风声小站';
+    document.title = view.querySelector('[data-page-title]')?.getAttribute('data-page-title') || ((view.querySelector('h1')?.textContent || '风声小站') + ' · 风声小站');
   } catch (error) {
     console.error(error);
     view.innerHTML = '<section class="card error-card"><h1>页面打了个小喷嚏</h1><p>' + (error?.message || '出了点问题') + '</p><a class="btn btn-primary" href="#/">回到首页</a></section>';

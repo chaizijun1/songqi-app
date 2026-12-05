@@ -19,7 +19,7 @@ export function mountHome(view) {
   const name = store.state.profile?.name?.trim();
   const eyebrow = name ? name + ' · 普通话送气音专项' : '普通话 · 送气音专项';
 
-  view.innerHTML = '<section class="hero">' +
+  view.innerHTML = '<section class="hero" data-page-title="孩子发音不准？p/b、t/d、g/k 送气音测评与练习｜风声小站">' +
     '<div class="hero-copy">' +
     '<span class="eyebrow"><span class="eyebrow-dot"></span>' + eyebrow + '</span>' +
     '<h1>把每个字，<br><span class="headline-mark">说得清清爽爽。</span></h1>' +
@@ -43,6 +43,8 @@ export function mountHome(view) {
     '<div class="mini-stat"><span class="mini-icon sun">' + icon('award', 20) + '</span><div><strong>' + (store.state.points || 0) + ' 分</strong><small>当前积分' + (todayPoints ? ' · 今日 +' + todayPoints : '') + '</small></div></div>' +
     '<div class="mini-stat"><span class="mini-icon teal">' + icon('wave', 20) + '</span><div><strong>' + (counts.assessmentCount || 0) + ' 次</strong><small>完成测评</small></div></div>' +
     '<div class="mini-quote">“' + quote + '”</div>' +
+    '</section>' +
+    '<section class="symptom-strip"><div class="symptom-head"><strong>家长常这样描述，不一定用“送气音”</strong><span>点一个最像的，直接去听差别</span></div><div class="symptom-chips"><a href="#/practice/pair?focus=t"><b>兔子→肚子</b> t/d</a><a href="#/practice/pair?focus=p"><b>苹果→饼果</b> p/b</a><a href="#/practice/pair?focus=k"><b>开门→该门</b> k/g</a><a href="#/practice/pair?focus=ch"><b>吃饭→知饭</b> ch/zh</a><a href="#/practice/pair?focus=q"><b>七→机</b> q/j</a><a href="#/practice/pair?focus=c"><b>菜→在</b> c/z</a></div></section>' +
     '</section>' +
     (summary ? renderProgressBanner(summary, latest) : renderFirstBanner()) +
     renderDailyGoal(dailyGoal) +
