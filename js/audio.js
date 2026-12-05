@@ -69,6 +69,20 @@ function decodeAudio(context, arrayBuffer) {
   });
 }
 
+// Some tablets (especially iPad Safari) deliver a much lower input level than
+// desktop microphones even at the same distance. Normalize only quiet clips;
+// this preserves the noise-to-speech ratio and avoids boosting already-hot
+// desktop recordings.
+function normalizeInput(samples) {
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  if (peak <= 0.005 || peak >= 0.18) return { samples, gain: 1, peak };
+  const gain = Math.min(4, 0.42 / peak);
+  const out = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i++) out[i] = Math.max(-1, Math.min(1, samples[i] * gain));
+  return { samples: out, gain, peak };
+}
+
 export class Recorder {
   constructor(options = {}) {
     this.options = { maxDurationMs: 12000, silenceMs: 300, maxSpeechMs: 2400, ...options };
@@ -177,7 +191,9 @@ export class Recorder {
     let sum = 0;
     for (const sample of this.data) sum += sample * sample;
     const db = 20 * Math.log10(Math.sqrt(sum / this.data.length) + 1e-8);
-    const level = clamp((db + 62) / 42, 0, 1);
+    this.peakDb = Math.max(this.peakDb, db);
+    const range = Math.max(24, this.peakDb - this.baselineDb);
+    const level = clamp((db - (this.baselineDb + 4)) / range, 0, 1);
     this.onLevel?.({ db, level });
     const threshold = Math.max(-46, this.baselineDb + 8);
 
@@ -255,9 +271,9 @@ export class Recorder {
       const arrayBuffer = await blob.arrayBuffer();
       const context = getAudioContext();
       const audioBuffer = await decodeAudio(context, arrayBuffer);
-      const samples = audioBuffer.getChannelData(0);
-      const copy = new Float32Array(samples.length);
-      copy.set(samples);
+      const normalized = normalizeInput(audioBuffer.getChannelData(0));
+      const copy = new Float32Array(normalized.samples.length);
+      copy.set(normalized.samples);
       const url = URL.createObjectURL(blob);
       const result = {
         samples: copy,
@@ -268,6 +284,8 @@ export class Recorder {
         mimeType: blob.type,
         autoStopped: this.autoStopped,
         hadSpeech: this.hasSpeech,
+        inputGain: normalized.gain,
+        inputPeak: normalized.peak,
       };
       this.resolveRecording?.(result);
       this.finishing = false;
