@@ -22,7 +22,7 @@ const defaultState = () => ({
   assessmentAwardDays: {},
   assessmentPenaltyDays: {},
   challengeAwards: {},
-  effectivePractice: { count: 0, awardedBlocks: [], awardedBonuses: [] },
+  effectivePractice: { count: 0, day: '', dayCount: 0 },
   stars: 0,
   updatedAt: null,
 });
@@ -89,10 +89,11 @@ export const store = {
     for (const key of ['dailyGoalAwards', 'assessmentAwardDays', 'assessmentPenaltyDays', 'challengeAwards']) {
       if (!s[key] || typeof s[key] !== 'object' || Array.isArray(s[key])) s[key] = {};
     }
-    if (!s.effectivePractice || typeof s.effectivePractice !== 'object') s.effectivePractice = { count: 0, awardedBlocks: [], awardedBonuses: [] };
+    if (!s.effectivePractice || typeof s.effectivePractice !== 'object') s.effectivePractice = { count: 0, day: '', dayCount: 0 };
     s.effectivePractice.count = Math.max(0, Number(s.effectivePractice.count) || 0);
-    if (!Array.isArray(s.effectivePractice.awardedBlocks)) s.effectivePractice.awardedBlocks = [];
-    if (!Array.isArray(s.effectivePractice.awardedBonuses)) s.effectivePractice.awardedBonuses = [];
+    s.effectivePractice.day = typeof s.effectivePractice.day === 'string' ? s.effectivePractice.day : '';
+    s.effectivePractice.dayCount = Math.max(0, Number(s.effectivePractice.dayCount) || 0);
+    if (s.effectivePractice.day !== this.dayKey()) s.effectivePractice.dayCount = 0;
     const threshold = Number(s.settings?.effectiveScoreThreshold);
     if (!EFFECTIVE_PRACTICE.thresholds.includes(threshold)) s.settings.effectiveScoreThreshold = EFFECTIVE_PRACTICE.defaultThreshold;
     if (!Number.isFinite(parsed.points) || (parsed.points === 0 && Number(parsed.stars) > 0 && !(parsed.pointsLedger || []).length)) {
@@ -421,20 +422,16 @@ export const store = {
     const effective = Number.isFinite(score) && score >= threshold;
     let effectiveAward = { block: 0, bonus: 0, total: 0, reason: '' };
     if (effective) {
-      this.state.effectivePractice.count += 1;
-      const count = this.state.effectivePractice.count;
-      const award = effectivePracticeAward(count);
-      if (award.block && !this.state.effectivePractice.awardedBlocks.includes(count)) {
-        this.state.effectivePractice.awardedBlocks.push(count);
-      } else {
-        award.block = 0;
+      const practice = this.state.effectivePractice;
+      if (practice.day !== day) {
+        practice.day = day;
+        practice.dayCount = 0;
       }
-      if (award.bonus && !this.state.effectivePractice.awardedBonuses.includes(count)) {
-        this.state.effectivePractice.awardedBonuses.push(count);
-      } else {
-        award.bonus = 0;
-      }
-      award.total = award.block + award.bonus;
+      practice.count += 1;
+      practice.dayCount += 1;
+      const award = effectivePracticeAward(practice.dayCount);
+      // 每天重新累计：同一个 20/50 节点可以在新的一天再次获得。
+      award.reason = award.reason ? '今日' + award.reason : '';
       effectiveAward = award;
     }
 
@@ -458,7 +455,7 @@ export const store = {
       applied,
       dailyBonus,
       effective,
-      effectiveCount: this.state.effectivePractice.count,
+      effectiveCount: this.state.effectivePractice.count, effectiveToday: this.state.effectivePractice.dayCount,
       effectivePoints: effectiveAward.total,
       reason: dailyBonus ? (effectiveAward.reason ? effectiveAward.reason + '；每日目标 +' + dailyBonus : '每日目标 +' + dailyBonus) : (effective ? effectiveAward.reason || '有效练习已记录，尚未到 20 个积分节点' : '这次未达到有效练习分数线，不计积分'),
       goal,
