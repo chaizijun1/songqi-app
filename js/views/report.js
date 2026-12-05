@@ -10,7 +10,7 @@ export function mountReport(view, ctx) {
   document.body.classList.add('focus-mode');
   const report = session.report || store.state.latestReport;
   if (!report) {
-    view.innerHTML = '<section class="card empty-state report-empty"><div class="empty-orbit">' + icon('chart', 32) + '</div><h1>还没有测评报告</h1><p>先做一次 5–6 分钟小测评，看看气流在哪些音上最容易“溜走”。</p><a class="btn btn-primary" href="#/assess">开始测评</a></section>';
+    view.innerHTML = '<section class="card empty-state report-empty"><div class="empty-orbit">' + icon('chart', 32) + '</div><h1>还没有测评报告</h1><p>先做一次 2–3 分钟小测评，看看气流在哪些音上最容易“溜走”。</p><a class="btn btn-primary" href="#/assess">开始测评</a></section>';
     return () => {};
   }
   const validPairs = (report.pairs || []).filter((pair) => pair?.asp && pair?.unasp);

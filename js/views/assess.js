@@ -14,9 +14,8 @@ import {
   buildReport,
 } from '../scoring.js';
 
-const BASE_TRIALS = 3;
-const MIN_TRIALS_PER_SIDE = 2;
-const EXTRA_TRIAL = BASE_TRIALS + 1;
+const BASE_TRIALS = 1;
+const MIN_TRIALS_PER_SIDE = 1;
 
 function buildSchedule() {
   const schedule = [];
@@ -69,9 +68,9 @@ export function mountAssess(view, ctx) {
       (previous ? '<div class="last-score">上次测评：<strong>' + previous.overall + ' 分</strong><a href="#/report">看看报告</a></div>' : '') +
       '</div>' +
       '<aside class="intro-side">' +
-      '<div class="intro-orb">' + (previous ? ringGauge(previous.overall, { size: 168, stroke: 11, label: '上次' }) : '<div class="intro-roundel"><span class="intro-roundel-icon">' + icon('wind', 32) + '</span><strong>36</strong><small>个音 · 6 组 × 3 次</small></div>') + '</div>' +
+      '<div class="intro-orb">' + (previous ? ringGauge(previous.overall, { size: 168, stroke: 11, label: '上次' }) : '<div class="intro-roundel"><span class="intro-roundel-icon">' + icon('wind', 32) + '</span><strong>12</strong><small>个音 · 6 组 × 1 次</small></div>') + '</div>' +
       '<div class="intro-pairs">' + PAIRS.map((pair) => '<div class="intro-pair"><span>' + pair.items[pair.control].char + '</span><i>/</i><span class="warm">' + pair.items[pair.aspirated].char + '</span><small>' + pair.control + ' / ' + pair.aspirated + '</small></div>').join('') + '</div>' +
-      '<p class="tiny">每个音读 3 次，帮助区分“这一次的偶然波动”和“送气/不送气的真正差别”。如果某一组分布重叠，系统会自动请这组再读 1 次。</p>' +
+      '<p class="tiny">每个音只读 1 次，6 组共 12 个音。一次录音可能比多次平均更受当下状态影响；报告会优先看送气和不送气的对比。</p>' +
       '</aside>' +
       '</section>';
 
@@ -125,7 +124,7 @@ export function mountAssess(view, ctx) {
     const progress = Math.round((index / total) * 100);
     const existing = active.items[index];
     const extra = trial > BASE_TRIALS;
-    const trialText = '第 ' + trial + ' 次' + (extra ? ' · 复测' : ' / ' + BASE_TRIALS);
+    const trialText = BASE_TRIALS === 1 ? '读一次' : '第 ' + trial + ' 次' + (extra ? ' · 复测' : ' / ' + BASE_TRIALS);
     view.innerHTML = '<section class="assess-run">' +
       '<div class="assess-toolbar">' +
       '<a class="back-link" href="#/">' + icon('back', 18) + '退出</a>' +
@@ -146,7 +145,7 @@ export function mountAssess(view, ctx) {
       '<button class="btn btn-primary inline-next" data-next>下一个 ' + icon('arrow', 18) + '</button>' +
       '</div>' +
       '</div>' +
-      '<div class="assess-footer"><button class="text-button" data-skip>这个先跳过</button><span class="tiny">每个音读 3 次，正常波动不会被当成发音错误。</span></div>' +
+      '<div class="assess-footer"><button class="text-button" data-skip>这个先跳过</button><span class="tiny">每个音读一次，读清楚比读快重要。</span></div>' +
       '</section>';
 
     $('[data-listen]').addEventListener('click', () => playModel(item.audio));
@@ -203,7 +202,7 @@ export function mountAssess(view, ctx) {
     const actions = $('[data-assess-actions]');
     if (!feedback || !actions) return;
     feedback.hidden = false;
-    feedback.innerHTML = '<span class="recorded-check">' + icon('check', 18) + '</span><div><strong>第 ' + (record.trial || 1) + ' 次收到了</strong><small>气流的长度和强度已经记下来。' + (record.measurement.confidence === 'low' ? '这次录音有点轻，可以重录。' : '') + '</small></div>';
+    feedback.innerHTML = '<span class="recorded-check">' + icon('check', 18) + '</span><div><strong>这个音收到了</strong><small>气流的长度和强度已经记下来。' + (record.measurement.confidence === 'low' ? '这次录音有点轻，可以重录。' : '') + '</small></div>';
     actions.hidden = false;
     floatingCleanup?.();
     floatingCleanup = floatingNext('下一个', next);
@@ -248,32 +247,8 @@ export function mountAssess(view, ctx) {
   }
 
   function maybeExtend() {
-    if (!active) return false;
-    let added = false;
-    for (const pair of PAIRS) {
-      if (active.extended.has(pair.id)) continue;
-      const contrast = pairContrast(pair);
-      if (!contrast) continue;
-      // Three examples each are enough only when the two distributions are
-      // clearly separated. Otherwise ask for one more matched pair.
-      if (contrast.quality >= 82 && contrast.auc >= 0.88 && !contrast.outlier) continue;
-      active.extended.add(pair.id);
-      const pairIndex = PAIRS.indexOf(pair);
-      for (const initial of [pair.control, pair.aspirated]) {
-        const item = pair.items[initial];
-        active.schedule.push({
-          pair,
-          pairIndex,
-          initial,
-          trial: EXTRA_TRIAL,
-          item,
-          target: targetFor(initial, item.tone),
-        });
-      }
-      added = true;
-    }
-    if (added) active.extraNotice = true;
-    return added;
+    // 快速版固定 12 个音，不做第 4 次复测。
+    return false;
   }
 
   function aggregate(records) {
@@ -356,14 +331,14 @@ export function mountAssess(view, ctx) {
     if (validPairs.length < 3) {
       active = null;
       document.body.classList.remove('focus-mode');
-      view.innerHTML = '<section class="finishing card"><div class="finishing-wind">' + icon('info', 42) + '</div><h2>这次有效录音有点少</h2><p>至少需要 3 组完整的“不送气 + 送气”录音，且每组每边至少 2 次，才能给出比较可靠的报告。找个安静的地方，再来一次吧。</p><div class="result-actions"><button class="btn btn-primary" data-retry-assessment>重新测评</button><a class="btn btn-ghost" href="#/">先回首页</a></div></section>';
+      view.innerHTML = '<section class="finishing card"><div class="finishing-wind">' + icon('info', 42) + '</div><h2>这次有效录音有点少</h2><p>至少需要 3 组完整的“不送气 + 送气”录音，每组每边读一次即可生成报告。找个安静的地方，再来一次吧。</p><div class="result-actions"><button class="btn btn-primary" data-retry-assessment>重新测评</button><a class="btn btn-ghost" href="#/">先回首页</a></div></section>';
       view.querySelector('[data-retry-assessment]')?.addEventListener('click', () => {
         document.body.classList.remove('focus-mode');
         intro();
       });
       return;
     }
-    const report = buildReport(pairs, { type: 'assessment', completed: validPairs.length, trials: active?.schedule?.length || 36 });
+    const report = buildReport(pairs, { type: 'assessment', completed: validPairs.length, trials: active?.schedule?.length || 12 });
     store.recordAssessment(report);
     session.assessment.report = report;
     session.report = report;

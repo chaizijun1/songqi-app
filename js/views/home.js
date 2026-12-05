@@ -25,10 +25,10 @@ export function mountHome(view) {
     '<h1>把每个字，<br><span class="headline-mark">说得清清爽爽。</span></h1>' +
     '<p class="lede">孩子说话含混，常常不是“不会读”，而是 <strong>p、t、k、c、ch、q</strong> 这六个音没有把气送出来。录一句话，看看气流有没有到位。</p>' +
     '<div class="hero-actions">' +
-    '<a class="btn btn-primary btn-large" href="#/assess">' + icon('mic', 21) + '开始 5–6 分钟测评</a>' +
+    '<a class="btn btn-primary btn-large" href="#/assess">' + icon('mic', 21) + '开始 2–3 分钟测评</a>' +
     '<a class="btn btn-ghost btn-large" href="#/practice/blow">' + icon('wind', 21) + '先玩吹气</a>' +
     '</div>' +
-    '<ul class="trust-list"><li>' + icon('lock', 15) + '本地分析，不上传</li><li>' + icon('clock', 15) + '36 个音，约 5–6 分钟</li><li>' + icon('ear', 15) + '听得见的进步</li></ul>' +
+    '<ul class="trust-list"><li>' + icon('lock', 15) + '本地分析，不上传</li><li>' + icon('clock', 15) + '12 个音，约 2–3 分钟</li><li>' + icon('ear', 15) + '听得见的进步</li></ul>' +
     '</div>' +
     '<div class="hero-art">' +
     '<div class="hero-glow"></div>' +
@@ -49,7 +49,7 @@ export function mountHome(view) {
     '<section class="section">' +
     '<div class="section-head"><div><span class="kicker">今天想怎么练</span><h2>四扇小门，选一扇进去</h2></div><a class="text-link" href="#/practice">全部练习 ' + icon('arrow', 17) + '</a></div>' +
     '<div class="feature-grid">' +
-    featureCard('assess', '测评', '5–6 分钟 · 36 个音', '看看你的送气音和不送气音分不分得开。', '#/assess', 'mic', 'coral') +
+    featureCard('assess', '测评', '2–3 分钟 · 12 个音', '看看你的送气音和不送气音分不分得开。', '#/assess', 'mic', 'coral') +
     featureCard('blow', '吹气热身', '1 分钟 · 让纸条飞', '先学会把气稳稳送出来，再放进字里。', '#/practice/blow', 'wind', 'sun') +
     featureCard('pair', '对比实验室', '90 组 · 三档', '八 / 趴、狗 / 口……自选组数，听一听差在哪。', '#/practice/pair', 'wave', 'teal') +
     featureCard('ear', '听辨小游戏', '5–90 轮 · 三档', '先听得出，才更容易说得对。', '#/practice/ear', 'ear', 'violet') +
