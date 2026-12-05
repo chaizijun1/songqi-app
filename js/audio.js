@@ -71,7 +71,7 @@ function decodeAudio(context, arrayBuffer) {
 
 export class Recorder {
   constructor(options = {}) {
-    this.options = { maxDurationMs: 12000, silenceMs: 650, maxSpeechMs: 3500, ...options };
+    this.options = { maxDurationMs: 12000, silenceMs: 300, maxSpeechMs: 2400, ...options };
     this.stream = null;
     this.recorder = null;
     this.chunks = [];
@@ -87,6 +87,8 @@ export class Recorder {
     this.belowSince = 0;
     this.lastStrongVowelAt = 0;
     this.speechStartedAt = 0;
+    this.peakDb = -90;
+    this.belowSince = 0;
     this.baselineDb = -75;
     this.freq = null;
     this.context = null;
@@ -108,6 +110,8 @@ export class Recorder {
     this.belowSince = 0;
     this.lastStrongVowelAt = 0;
     this.speechStartedAt = 0;
+    this.peakDb = -90;
+    this.belowSince = 0;
     const mimeType = pickMimeType();
     try {
       this.recorder = new MediaRecorder(this.stream, mimeType ? { mimeType } : undefined);
@@ -200,13 +204,26 @@ export class Recorder {
     } else {
       this.vowelCount = 0;
     }
-    if (strongVowel) this.lastStrongVowelAt = performance.now();
+    if (strongVowel) {
+      this.lastStrongVowelAt = performance.now();
+      this.peakDb = Math.max(this.peakDb, db);
+    }
     if (this.hasSpeech) {
       const now = performance.now();
       if (!this.speechStartedAt) this.speechStartedAt = now;
-      const silenceDone = this.lastStrongVowelAt && now - this.lastStrongVowelAt > this.options.silenceMs;
+      // A pause after a word should release the recording quickly. Use both
+      // the last strong vowel and a peak-relative quiet gate so steady room
+      // noise does not keep the recorder open.
+      const quiet = db < Math.max(threshold, this.peakDb - 14);
+      if (quiet) {
+        if (!this.belowSince) this.belowSince = now;
+      } else {
+        this.belowSince = 0;
+      }
+      const silenceDone = (this.lastStrongVowelAt && now - this.lastStrongVowelAt > this.options.silenceMs)
+        || (this.belowSince && now - this.belowSince > this.options.silenceMs);
       const speechTooLong = now - this.speechStartedAt > this.options.maxSpeechMs;
-      if ((silenceDone || speechTooLong) && now - this.startedAt > 850) {
+      if ((silenceDone || speechTooLong) && now - this.startedAt > 500) {
         this.autoStopped = true;
         this.stop().catch(() => {});
         return;

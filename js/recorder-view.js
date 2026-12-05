@@ -88,6 +88,9 @@ export class MicRecorder {
     const recorder = new Recorder({
       maxDuration: this.maxDuration,
       maxSpeechMs: this.maxSpeechMs,
+      onState: (state) => {
+        if (state === 'processing') this.setState('processing', '录音完成，正在分析…');
+      },
       onLevel: ({ level }) => {
         this.button?.style.setProperty('--level', String(level.toFixed(3)));
       },
@@ -97,7 +100,7 @@ export class MicRecorder {
     try {
       const result = await recorder.start();
       if (this.disposed) return;
-      this.setState('processing', '在听你的气流…');
+      this.setState('processing', '录音完成，正在分析…');
       if (!this.target) throw new Error('没有设置要练习的音。');
       const measurement = analyzeRecording(result.samples, result.sampleRate, this.target);
       if (!measurement.ok) {
@@ -106,7 +109,7 @@ export class MicRecorder {
         throw new Error(measurement.message || '没有捕捉到清楚的读音，再试一次。');
       }
       this.last = { recording: result, measurement };
-      this.setState('done', '已记录。点一下麦克风可以重录');
+      this.setState('done', '录音完成，已记录。点一下麦克风可以重录');
       this.onResult(this.last);
     } catch (error) {
       if (this.disposed) return;

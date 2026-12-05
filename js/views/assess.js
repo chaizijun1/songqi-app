@@ -170,7 +170,7 @@ export function mountAssess(view, ctx) {
     controller = new MicRecorder($('[data-mic-host]'), {
       target,
       maxDuration: 10000,
-      maxSpeechMs: 3000,
+      maxSpeechMs: 2200,
       onState: (state) => {
         if (state === 'started') {
           window.clearTimeout(advanceTimer);
