@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://songqi.870042.xyz/sitemap.xml
+Sitemap: https://chaizijun1.github.io/songqi-app/sitemap.xml
