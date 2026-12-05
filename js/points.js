@@ -1,5 +1,28 @@
 export const PRACTICE_GOAL = { sessions: 3, types: 2, bonus: 5 };
 
+export const EFFECTIVE_PRACTICE = {
+  defaultThreshold: 85,
+  thresholds: [60, 70, 80, 85, 90],
+  blockSize: 20,
+  blockPoints: 5,
+  bonusEvery: 50,
+  bonusPoints: 10,
+};
+
+// Effective practice points: every 20 valid practice units gives 5 points;
+// every 50 valid units gives an additional 10-point bonus. The parent can
+// lower the valid-score threshold (60/70/80/85/90) for a beginner.
+export function effectivePracticeAward(count) {
+  const block = count > 0 && count % EFFECTIVE_PRACTICE.blockSize === 0 ? EFFECTIVE_PRACTICE.blockPoints : 0;
+  const bonus = count > 0 && count % EFFECTIVE_PRACTICE.bonusEvery === 0 ? (count / EFFECTIVE_PRACTICE.bonusEvery) * EFFECTIVE_PRACTICE.bonusPoints : 0;
+  return {
+    block,
+    bonus,
+    total: block + bonus,
+    reason: [block ? '有效练习 ' + count + ' 个：+'+block : '', bonus ? '有效练习 ' + count + ' 个里程碑：+'+bonus : ''].filter(Boolean).join('；'),
+  };
+}
+
 export const ASSESSMENT_TIERS = [
   { min: 90, points: 30, label: '优秀' },
   { min: 80, points: 22, label: '很好' },

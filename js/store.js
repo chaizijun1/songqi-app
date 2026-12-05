@@ -1,4 +1,4 @@
-import { assessmentAward, dailyGoalStatus, practiceAward, tierFor } from './points.js';
+import { assessmentAward, dailyGoalStatus, effectivePracticeAward, tierFor, EFFECTIVE_PRACTICE } from './points.js';
 
 const STORAGE_KEY = 'songqi-mandarin-coach-v1';
 const BACKUP_KEY = 'songqi-mandarin-coach-v1-backup';
@@ -6,7 +6,7 @@ const MAX_SESSIONS = 30;
 
 const defaultState = () => ({
   profile: { name: '', age: '' },
-  settings: { reduceMotion: false, soundEffects: true, showPinyin: true, autoStopRecording: true, autoNextQuestion: true },
+  settings: { reduceMotion: false, soundEffects: true, showPinyin: true, autoStopRecording: true, autoNextQuestion: true, effectiveScoreThreshold: EFFECTIVE_PRACTICE.defaultThreshold, parentPinHash: '' },
   latestReport: null,
   sessions: [],
   baseline: {},
@@ -22,6 +22,7 @@ const defaultState = () => ({
   assessmentAwardDays: {},
   assessmentPenaltyDays: {},
   challengeAwards: {},
+  effectivePractice: { count: 0, awardedBlocks: [], awardedBonuses: [] },
   stars: 0,
   updatedAt: null,
 });
@@ -88,6 +89,12 @@ export const store = {
     for (const key of ['dailyGoalAwards', 'assessmentAwardDays', 'assessmentPenaltyDays', 'challengeAwards']) {
       if (!s[key] || typeof s[key] !== 'object' || Array.isArray(s[key])) s[key] = {};
     }
+    if (!s.effectivePractice || typeof s.effectivePractice !== 'object') s.effectivePractice = { count: 0, awardedBlocks: [], awardedBonuses: [] };
+    s.effectivePractice.count = Math.max(0, Number(s.effectivePractice.count) || 0);
+    if (!Array.isArray(s.effectivePractice.awardedBlocks)) s.effectivePractice.awardedBlocks = [];
+    if (!Array.isArray(s.effectivePractice.awardedBonuses)) s.effectivePractice.awardedBonuses = [];
+    const threshold = Number(s.settings?.effectiveScoreThreshold);
+    if (!EFFECTIVE_PRACTICE.thresholds.includes(threshold)) s.settings.effectiveScoreThreshold = EFFECTIVE_PRACTICE.defaultThreshold;
     if (!Number.isFinite(parsed.points) || (parsed.points === 0 && Number(parsed.stars) > 0 && !(parsed.pointsLedger || []).length)) {
       s.points = Number(parsed.stars) || 0;
     }
@@ -141,6 +148,26 @@ export const store = {
     } catch {}
     this.state = defaultState();
     this.save({ force: true });
+  },
+
+  async setParentPin(pin) {
+    const raw = String(pin || '');
+    if (!/^\d{4,6}$/.test(raw)) throw new Error('家长密码需要 4–6 位数字');
+    const bytes = new TextEncoder().encode('songqi-parent:' + raw);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+    this.updateSettings({ parentPinHash: hash });
+    return hash;
+  },
+
+  async verifyParentPin(pin) {
+    if (!this.state.settings?.parentPinHash) return false;
+    const raw = String(pin || '');
+    if (!/^\d{4,6}$/.test(raw)) return false;
+    const bytes = new TextEncoder().encode('songqi-parent:' + raw);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+    return hash === this.state.settings.parentPinHash;
   },
 
   updateSettings(patch) {
@@ -390,17 +417,37 @@ export const store = {
     this.state.practiceLog = this.state.practiceLog.slice(0, 120);
     if (initial) this.updateMastery(initial, score);
 
+    const threshold = Number(this.state.settings?.effectiveScoreThreshold) || EFFECTIVE_PRACTICE.defaultThreshold;
+    const effective = Number.isFinite(score) && score >= threshold;
+    let effectiveAward = { block: 0, bonus: 0, total: 0, reason: '' };
+    if (effective) {
+      this.state.effectivePractice.count += 1;
+      const count = this.state.effectivePractice.count;
+      const award = effectivePracticeAward(count);
+      if (award.block && !this.state.effectivePractice.awardedBlocks.includes(count)) {
+        this.state.effectivePractice.awardedBlocks.push(count);
+      } else {
+        award.block = 0;
+      }
+      if (award.bonus && !this.state.effectivePractice.awardedBonuses.includes(count)) {
+        this.state.effectivePractice.awardedBonuses.push(count);
+      } else {
+        award.bonus = 0;
+      }
+      award.total = award.block + award.bonus;
+      effectiveAward = award;
+    }
+
     const afterEntries = this.todayPracticeEntries();
     const goal = dailyGoalStatus(afterEntries);
-    const practice = practiceAward(score, firstOfType);
     let dailyBonus = 0;
     if (goal.met && !this.state.dailyGoalAwards[day]) {
       dailyBonus = goal.bonus;
       this.state.dailyGoalAwards[day] = true;
     }
-    const total = practice.total + dailyBonus;
+    const total = effectiveAward.total + dailyBonus;
     const applied = this.applyPoints(total);
-    if (practice.total) this.addLedger('practice', practice.total, practice.reason, { type, score });
+    if (effectiveAward.total) this.addLedger('practice_effective', effectiveAward.total, effectiveAward.reason, { type, score, count: this.state.effectivePractice.count });
     if (dailyBonus) this.addLedger('daily', dailyBonus, '今日练习目标达成：3 次 / 2 类');
     this.touchActivity();
     this.save();
@@ -409,10 +456,11 @@ export const store = {
       kind: 'practice',
       points: total,
       applied,
-      base: practice.base,
-      quality: practice.quality,
       dailyBonus,
-      reason: dailyBonus ? '练习积分 + 每日目标奖励' : practice.reason,
+      effective,
+      effectiveCount: this.state.effectivePractice.count,
+      effectivePoints: effectiveAward.total,
+      reason: dailyBonus ? (effectiveAward.reason ? effectiveAward.reason + '；每日目标 +' + dailyBonus : '每日目标 +' + dailyBonus) : (effective ? effectiveAward.reason || '有效练习已记录，尚未到 20 个积分节点' : '这次未达到有效练习分数线，不计积分'),
       goal,
       type,
       score,

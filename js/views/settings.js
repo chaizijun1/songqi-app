@@ -2,12 +2,15 @@ import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { toast, confirmDanger } from '../ui.js';
 import { setSoundEnabled, stopPlayback } from '../audio.js';
-import { PRACTICE_GOAL, ASSESSMENT_TIERS } from '../points.js';
+import { PRACTICE_GOAL, ASSESSMENT_TIERS, EFFECTIVE_PRACTICE } from '../points.js';
 import { APP_VERSION_LABEL } from '../version.js';
 
 export function mountSettings(view, ctx) {
   const state = store.state;
   const settings = state.settings || {};
+  const threshold = Number(settings.effectiveScoreThreshold) || EFFECTIVE_PRACTICE.defaultThreshold;
+  const effectiveCount = Number(state.effectivePractice?.count) || 0;
+  let parentUnlocked = false;
   const baselineEntries = Object.entries(state.baseline || {}).filter(([, item]) => Number.isFinite(item?.noiseMs));
   const baselineText = baselineEntries.length
     ? baselineEntries.map(([initial, item]) => initial + ' ' + Math.round(item.noiseMs) + ' ms' + (item.n > 1 ? ' · ' + item.n + ' 次' : '')).join('、')
@@ -23,12 +26,14 @@ export function mountSettings(view, ctx) {
     toggle('autoStopRecording', '自动停录', '读完停顿约 0.3 秒自动结束；关掉后需要再点一次麦克风结束。', settings.autoStopRecording !== false) +
     toggle('autoNextQuestion', '测评自动下一题', '录音完成后自动进入下一个音；关掉后手动点“下一个”。', settings.autoNextQuestion !== false) +
     '<p class="tiny">麦克风处理：为了保留气流的高频细节，工具会请求关闭降噪和自动增益。不同浏览器可能不完全支持。</p></div>' +
-    '<div class="card settings-card"><div class="card-topline"><span class="kicker">积分</span><span class="soft-chip">只用于成长反馈</span></div><h2>积分怎么来？</h2><p class="tiny">积分鼓励持续练习和真实进步，不兑换现金，也不会因为版本升级清空。</p><div class="points-rule-list">' +
-      '<div class="points-rule"><b>练习</b><span>每天每种练习第一次完成：基础 +1；单项 ≥75 再 +1，≥90 再 +2。当天重复同一类练习会记录，但不重复计分。</span></div>' +
+    '<div class="card settings-card"><div class="card-topline"><span class="kicker">积分</span><span class="soft-chip">只用于成长反馈</span></div><h2>积分怎么来？</h2><p class="tiny">积分鼓励持续练习和真实进步，不兑换现金，也不会因为版本升级清空。</p>' +
+      '<div class="effective-control"><div class="effective-head"><b>有效练习分数线</b><span>当前 ' + threshold + ' 分 · 已累计 ' + effectiveCount + ' 个</span></div><p class="tiny">只有达到这条线的练习才计入有效练习。刚开始可以调低提高积极性，后面再提高。</p><div class="threshold-row">' + EFFECTIVE_PRACTICE.thresholds.map((n) => '<button class="threshold-chip ' + (n === threshold ? 'is-active' : '') + '" data-effective-threshold="' + n + '" ' + (parentUnlocked ? '' : 'disabled') + '>' + n + ' 分</button>').join('') + '</div><div class="parent-control"><input type="password" inputmode="numeric" maxlength="6" data-parent-pin placeholder="' + (settings.parentPinHash ? '输入家长密码解锁' : '设置 4–6 位家长密码') + '"><button class="btn btn-small btn-ghost" data-parent-action>' + (settings.parentPinHash ? '解锁修改' : '设置家长密码') + '</button><small data-parent-status>家长密码保护，孩子不能直接改分数线。</small></div></div>' +
+      '<div class="points-rule-list">' +
+      '<div class="points-rule"><b>有效练习</b><span>达到分数线才算；每 20 个有效练习 +5；每 50 个额外 +10，100 个再 +20，150 个再 +30。重录、跳过和低于分数线的练习不计。</span></div>' +
       '<div class="points-rule"><b>每日目标</b><span>一天完成 ' + PRACTICE_GOAL.sessions + ' 次练习，并覆盖至少 ' + PRACTICE_GOAL.types + ' 类：额外 +' + PRACTICE_GOAL.bonus + '。</span></div>' +
       '<div class="points-rule"><b>测评</b><span>首次只建立基线，不加分；之后刷新个人最好且进步 ≥2 分，按档位 +' + ASSESSMENT_TIERS.filter((tier) => tier.points > 0).map((tier) => tier.min + '分档+' + tier.points).join(' / ') + '，再加最多 15 分进步奖励。每天只领一次；低于 40 且无进步最多扣 1 分。</span></div>' +
       '<div class="points-rule"><b>无限闯关</b><span>每 20 题块均分 ≥75：+5；100 题再 +15；200 题再 +30；完成本轮再 +20。每个模式每天的每个里程碑只计一次。</span></div>' +
-      '<div class="points-rule muted"><b>不计分</b><span>重录、跳过，以及当天重复同一种练习不会重复计分；积分按每天第一次有效练习计算。免费版和收费版使用同一套积分规则。</span></div>' +
+      '<div class="points-rule muted"><b>不计分</b><span>重录、跳过、低于当前分数线的练习不计入有效练习。达到分数线的重复练习会继续累计有效个数，但同一个 20/50 里程碑不会重复发分。</span></div>' +
     '</div></div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">麦克风</span><span class="soft-chip">一拳距离</span></div><h2>先让麦克风听清楚</h2><ul class="check-list compact"><li>' + icon('check', 16) + '<span>把麦克风放在嘴巴前方约一拳远，不要正对着吹气口。</span></li><li>' + icon('check', 16) + '<span>先安静两秒，让页面完成环境校准。</span></li><li>' + icon('check', 16) + '<span>如果一直听不到，检查地址栏旁的麦克风权限。</span></li></ul><div class="settings-inline"><a class="btn btn-small btn-primary" href="#/practice/blow">' + icon('wind', 16) + '去吹气测试</a><a class="text-link" href="#/practice/pair">校准不送气基线 ' + icon('arrow', 15) + '</a></div></div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">气流基线</span><span class="soft-chip">自动保存</span></div><h2>基线会一直保留</h2><p class="tiny">当前：' + baselineText + '。刷新页面、关闭浏览器或应用升级都不会清空它；只有你重新校准，或点下面的“清除基线”才会替换/删除。</p><div class="settings-inline"><a class="btn btn-small btn-primary" href="#/practice/pair?focus=p&recalibrate=1">' + icon('target', 16) + '重新校准</a><button class="btn btn-small btn-danger" data-clear-baseline' + (baselineEntries.length ? '' : ' disabled') + '>' + icon('trash', 15) + '清除基线</button></div></div>' +
@@ -55,6 +60,49 @@ export function mountSettings(view, ctx) {
       applyPreferences();
     });
   });
+  const pinInput = view.querySelector('[data-parent-pin]');
+  const parentStatus = view.querySelector('[data-parent-status]');
+  const thresholdButtons = view.querySelectorAll('[data-effective-threshold]');
+  function refreshThresholdUI() {
+    thresholdButtons.forEach((button) => {
+      const value = Number(button.dataset.effectiveThreshold);
+      button.classList.toggle('is-active', value === (Number(settings.effectiveScoreThreshold) || EFFECTIVE_PRACTICE.defaultThreshold));
+      button.disabled = !parentUnlocked;
+    });
+  }
+  view.querySelector('[data-parent-action]')?.addEventListener('click', async () => {
+    const pin = pinInput?.value?.trim() || '';
+    try {
+      if (!settings.parentPinHash) {
+        settings.parentPinHash = await store.setParentPin(pin);
+        parentUnlocked = true;
+        if (parentStatus) parentStatus.textContent = '家长密码已设置，可以调整分数线。';
+        if (pinInput) pinInput.value = '';
+        refreshThresholdUI();
+      } else if (await store.verifyParentPin(pin)) {
+        parentUnlocked = true;
+        if (parentStatus) parentStatus.textContent = '已解锁，可以调整分数线。';
+        if (pinInput) pinInput.value = '';
+        refreshThresholdUI();
+      } else {
+        if (parentStatus) parentStatus.textContent = '密码不对，分数线保持锁定。';
+      }
+    } catch (error) {
+      if (parentStatus) parentStatus.textContent = error.message || '设置失败';
+    }
+  });
+  thresholdButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!parentUnlocked) return;
+      const value = Number(button.dataset.effectiveThreshold);
+      store.updateSettings({ effectiveScoreThreshold: value });
+      settings.effectiveScoreThreshold = value;
+      refreshThresholdUI();
+      if (parentStatus) parentStatus.textContent = '分数线已设为 ' + value + ' 分。';
+    });
+  });
+  refreshThresholdUI();
+
   view.querySelector('[data-clear-baseline]')?.addEventListener('click', async () => {
     const confirmed = await confirmDanger({
       title: '清除气流基线？',
