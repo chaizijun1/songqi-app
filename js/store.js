@@ -6,7 +6,7 @@ const MAX_SESSIONS = 30;
 
 const defaultState = () => ({
   profile: { name: '', age: '' },
-  settings: { reduceMotion: false, soundEffects: true, showPinyin: true },
+  settings: { reduceMotion: false, soundEffects: true, showPinyin: true, autoStopRecording: true, autoNextQuestion: true },
   latestReport: null,
   sessions: [],
   baseline: {},

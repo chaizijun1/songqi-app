@@ -1286,3 +1286,40 @@ html[data-reduce-motion="true"] *::after {
   font-size: 0.58rem;
   letter-spacing: 0.04em;
 }
+
+.points-rule-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.points-rule {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  line-height: 1.65;
+}
+
+.points-rule:first-child {
+  border-top: 0;
+}
+
+.points-rule b {
+  color: var(--teal);
+  font-size: 0.68rem;
+}
+
+.points-rule.muted b {
+  color: var(--ink-faint);
+}
+
+@media (max-width: 480px) {
+  .points-rule {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 7px;
+  }
+}

@@ -85,7 +85,7 @@ function normalizeInput(samples) {
 
 export class Recorder {
   constructor(options = {}) {
-    this.options = { maxDurationMs: 12000, silenceMs: 300, maxSpeechMs: 2400, ...options };
+    this.options = { maxDurationMs: 12000, silenceMs: 300, maxSpeechMs: 2400, autoStop: true, ...options };
     this.stream = null;
     this.recorder = null;
     this.chunks = [];
@@ -224,7 +224,7 @@ export class Recorder {
       this.lastStrongVowelAt = performance.now();
       this.peakDb = Math.max(this.peakDb, db);
     }
-    if (this.hasSpeech) {
+    if (this.options.autoStop && this.hasSpeech) {
       const now = performance.now();
       if (!this.speechStartedAt) this.speechStartedAt = now;
       // A pause after a word should release the recording quickly. Use both

@@ -1,4 +1,5 @@
 import { Recorder, stopPlayback } from './audio.js';
+import { store } from './store.js';
 import { analyzeRecording } from './analyzer.js';
 import { icon } from './icons.js';
 
@@ -26,6 +27,7 @@ export class MicRecorder {
     this.onState = options.onState || (() => {});
     this.maxDuration = options.maxDuration || 12000;
     this.maxSpeechMs = options.maxSpeechMs || 3500;
+    this.autoStop = options.autoStop ?? (store.state.settings?.autoStopRecording !== false);
     this.button = root.querySelector('[data-mic-button]');
     this.hint = root.querySelector('[data-mic-hint]');
     this.error = root.querySelector('[data-mic-error]');
@@ -83,11 +85,12 @@ export class MicRecorder {
     if (this.disposed) return;
     stopPlayback();
     this.showError('');
-    this.setState('recording', '正在听… 读完会自动停');
+    this.setState('recording', this.autoStop ? '正在听… 读完会自动停' : '正在听… 读完再点一下麦克风');
     this.button?.style.setProperty('--level', '0');
     const recorder = new Recorder({
       maxDuration: this.maxDuration,
       maxSpeechMs: this.maxSpeechMs,
+      autoStop: this.autoStop,
       onState: (state) => {
         if (state === 'processing') this.setState('processing', '录音完成，正在分析…');
       },

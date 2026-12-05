@@ -192,7 +192,7 @@ export function mountAssess(view, ctx) {
           clarity: scored.clarity,
         };
         active.items[index] = record;
-        showRecorded(record, true);
+        showRecorded(record, store.state.settings?.autoNextQuestion !== false);
       },
       onError: () => {},
     });

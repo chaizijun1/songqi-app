@@ -2,6 +2,7 @@ import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { toast, confirmDanger } from '../ui.js';
 import { setSoundEnabled, stopPlayback } from '../audio.js';
+import { PRACTICE_GOAL, ASSESSMENT_TIERS } from '../points.js';
 import { APP_VERSION_LABEL } from '../version.js';
 
 export function mountSettings(view, ctx) {
@@ -19,7 +20,16 @@ export function mountSettings(view, ctx) {
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">体验</span><span class="soft-chip">按你的习惯</span></div><h2>让练习更舒服</h2>' +
     toggle('reduceMotion', '减少动画', '如果孩子容易分心，可以关掉漂浮和脉冲动画。', settings.reduceMotion) +
     toggle('soundEffects', '提示音', '答对、完成时播放轻轻的提示音。', settings.soundEffects !== false) +
+    toggle('autoStopRecording', '自动停录', '读完停顿约 0.3 秒自动结束；关掉后需要再点一次麦克风结束。', settings.autoStopRecording !== false) +
+    toggle('autoNextQuestion', '测评自动下一题', '录音完成后自动进入下一个音；关掉后手动点“下一个”。', settings.autoNextQuestion !== false) +
     '<p class="tiny">麦克风处理：为了保留气流的高频细节，工具会请求关闭降噪和自动增益。不同浏览器可能不完全支持。</p></div>' +
+    '<div class="card settings-card"><div class="card-topline"><span class="kicker">积分</span><span class="soft-chip">只用于成长反馈</span></div><h2>积分怎么来？</h2><p class="tiny">积分鼓励持续练习和真实进步，不兑换现金，也不会因为版本升级清空。</p><div class="points-rule-list">' +
+      '<div class="points-rule"><b>练习</b><span>每天每种练习第一次完成：基础 +1；单项 ≥75 再 +1，≥90 再 +2。当天重复同一类练习会记录，但不重复计分。</span></div>' +
+      '<div class="points-rule"><b>每日目标</b><span>一天完成 ' + PRACTICE_GOAL.sessions + ' 次练习，并覆盖至少 ' + PRACTICE_GOAL.types + ' 类：额外 +' + PRACTICE_GOAL.bonus + '。</span></div>' +
+      '<div class="points-rule"><b>测评</b><span>首次只建立基线，不加分；之后刷新个人最好且进步 ≥2 分，按档位 +' + ASSESSMENT_TIERS.filter((tier) => tier.points > 0).map((tier) => tier.min + '分档+' + tier.points).join(' / ') + '，再加最多 15 分进步奖励。每天只领一次；低于 40 且无进步最多扣 1 分。</span></div>' +
+      '<div class="points-rule"><b>无限闯关</b><span>每 20 题块均分 ≥75：+5；100 题再 +15；200 题再 +30；完成本轮再 +20。每个模式每天的每个里程碑只计一次。</span></div>' +
+      '<div class="points-rule muted"><b>不计分</b><span>重录、跳过、当天重复同类型练习、免费体验版的普通练习仍会记录，但不能重复刷分。</span></div>' +
+    '</div></div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">麦克风</span><span class="soft-chip">一拳距离</span></div><h2>先让麦克风听清楚</h2><ul class="check-list compact"><li>' + icon('check', 16) + '<span>把麦克风放在嘴巴前方约一拳远，不要正对着吹气口。</span></li><li>' + icon('check', 16) + '<span>先安静两秒，让页面完成环境校准。</span></li><li>' + icon('check', 16) + '<span>如果一直听不到，检查地址栏旁的麦克风权限。</span></li></ul><div class="settings-inline"><a class="btn btn-small btn-primary" href="#/practice/blow">' + icon('wind', 16) + '去吹气测试</a><a class="text-link" href="#/practice/pair">校准不送气基线 ' + icon('arrow', 15) + '</a></div></div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">气流基线</span><span class="soft-chip">自动保存</span></div><h2>基线会一直保留</h2><p class="tiny">当前：' + baselineText + '。刷新页面、关闭浏览器或应用升级都不会清空它；只有你重新校准，或点下面的“清除基线”才会替换/删除。</p><div class="settings-inline"><a class="btn btn-small btn-primary" href="#/practice/pair?focus=p&recalibrate=1">' + icon('target', 16) + '重新校准</a><button class="btn btn-small btn-danger" data-clear-baseline' + (baselineEntries.length ? '' : ' disabled') + '>' + icon('trash', 15) + '清除基线</button></div></div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">数据</span><span class="soft-chip">' + (state.sessions?.length || 0) + ' 次测评</span></div><h2>你的记录，你说了算</h2><p class="tiny">分数、积分、练习记录和基线保存在浏览器的 localStorage 里，并自动保留一份本机备份。录音不保存；换设备或清理站点数据前建议先“导出记录”。</p><div class="settings-inline"><button class="btn btn-small btn-ghost" data-import>' + icon('upload', 16) + '导入记录</button><input type="file" accept=".json,application/json" data-import-file hidden><button class="btn btn-small btn-ghost" data-export>' + icon('download', 16) + '导出记录</button><button class="btn btn-small btn-danger" data-reset>' + icon('trash', 15) + '清空所有数据</button></div></div>' +
