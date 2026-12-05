@@ -471,3 +471,20 @@
 .prompt-pinyin .tone-mark {
   margin-left: 7px;
 }
+
+.assess-repeat {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  gap: 4px;
+}
+
+.assess-repeat:hover {
+  background: var(--sun-soft);
+  color: #7a5200;
+}
+
+.assess-repeat svg {
+  width: 13px;
+  height: 13px;
+}

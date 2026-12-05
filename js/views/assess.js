@@ -133,7 +133,7 @@ export function mountAssess(view, ctx) {
       '</div>' +
       '<div class="progress-track" aria-hidden="true"><span style="width:' + progress + '%"></span></div>' +
       '<div class="assess-card card">' +
-      '<div class="assess-card-top"><span class="pair-index">第 ' + (pairIndex + 1) + ' 组</span><span class="soft-chip ' + (extra ? 'warm' : '') + '">' + (extra ? '这一组再读一次' : trialText) + '</span></div>' +
+      '<div class="assess-card-top"><span class="pair-index">第 ' + (pairIndex + 1) + ' 组</span><button type="button" class="soft-chip assess-repeat" data-repeat-pair title="把这一组的两个字都重读一次">' + icon('rotate', 14) + '这一组再读一次</button></div>' +
       '<div class="prompt-char" aria-live="polite">' + item.char + '</div>' +
       '<div class="prompt-pinyin">' + pinyinMarkup(item.pinyin, initial) + '<span class="tone-mark">' + toneGlyph(item.tone) + '</span></div>' +
       '<div class="prompt-actions"><button class="listen-button" data-listen>' + icon('volume', 18) + '听示范</button><button class="listen-button quiet" data-slow>' + icon('play', 16) + '慢一点</button></div>' +
@@ -150,6 +150,7 @@ export function mountAssess(view, ctx) {
 
     $('[data-listen]').addEventListener('click', () => playModel(item.audio));
     $('[data-slow]').addEventListener('click', () => playModel(item.audio, { rate: 0.78 }));
+    $('[data-repeat-pair]').addEventListener('click', redoPair);
     $('[data-skip]').addEventListener('click', skip);
     $('[data-next]').addEventListener('click', next);
     $('[data-redo]').addEventListener('click', () => {
@@ -220,6 +221,26 @@ export function mountAssess(view, ctx) {
     active.index += 1;
     if (active.index >= active.schedule.length && !maybeExtend()) finish();
     else showItem();
+  }
+
+  function redoPair() {
+    if (!active) return;
+    const entry = currentItem();
+    if (!entry) return;
+    window.clearTimeout(advanceTimer);
+    const indexes = [];
+    active.schedule.forEach((candidate, index) => {
+      if (candidate.pair.id !== entry.pair.id) return;
+      indexes.push(index);
+      const previous = active.items[index];
+      if (previous?.recording?.url) URL.revokeObjectURL(previous.recording.url);
+      delete active.items[index];
+      active.skipped.delete(index);
+    });
+    if (indexes.length) {
+      active.index = indexes[0];
+      showItem();
+    }
   }
 
   function skip() {
