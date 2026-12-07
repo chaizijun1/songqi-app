@@ -240,14 +240,14 @@ export function mountBlow(view, ctx) {
     els.start.innerHTML = icon('rotate', 20) + '再吹一次';
     els.status.textContent = mode === 'candle' && candleOut ? '蜡烛灭啦！' : success ? '这股气很稳！' : '有风了，再稳一点';
     els.result.hidden = false;
-    const bonus = store.awardBlowBonus({ mode, success });
+    const bonus = store.awardBlowBonus({ mode, success, score });
     const modeText = mode === 'candle'
       ? (candleOut ? '蜡烛被吹灭了。' : success ? '火苗晃得很厉害，再坚持一下就能灭。' : '这次气还不够，火苗只是摇了摇。')
       : mode === 'ball'
         ? (success ? '小球被气流托起来了。' : '小球只抬起一点，再集中一点吹。')
         : (success ? '纸条被吹得飘起来。' : '纸条只动了一点，再送稳一点。');
     els.result.innerHTML = '<div class="result-top"><span class="result-stars">' + starsMarkup(stars) + '</span><span class="result-score ' + scoreToneClass(score) + '">' + score + '<small>分</small></span></div>' +
-      '<p>' + modeText + (bonus ? ' 今天第一次达标，+2 积分。' : '') + '</p>' +
+      '<p>' + modeText + (bonus ? (bonus === 5 ? ' 今天第一次达标，+5 积分。' : ' 本次达标，+1 积分。') : '') + '</p>' +
       '<div class="result-actions"><a class="btn btn-small btn-primary" href="#/practice/pair?focus=p">去练 p 组</a><a class="btn btn-small btn-ghost" href="#/practice/pair?focus=t">练 t 组</a><button class="btn btn-small btn-ghost" data-blow-again>再吹一次</button></div>';
     els.result.querySelector('[data-blow-again]')?.addEventListener('click', () => { els.start.click(); });
     store.recordPractice({ type: 'blow', score, stars });

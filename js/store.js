@@ -22,7 +22,7 @@ const defaultState = () => ({
   assessmentAwardDays: {},
   assessmentPenaltyDays: {},
   challengeAwards: {},
-  blowAwards: {},
+  blowDaily: { day: '', count: 0 },
   effectivePractice: { count: 0, day: '', dayCount: 0 },
   stars: 0,
   updatedAt: null,
@@ -87,9 +87,12 @@ export const store = {
       s.assessmentAwardDays = {};
       s.assessmentPenaltyDays = {};
     }
-    for (const key of ['dailyGoalAwards', 'assessmentAwardDays', 'assessmentPenaltyDays', 'challengeAwards', 'blowAwards']) {
+    for (const key of ['dailyGoalAwards', 'assessmentAwardDays', 'assessmentPenaltyDays', 'challengeAwards']) {
       if (!s[key] || typeof s[key] !== 'object' || Array.isArray(s[key])) s[key] = {};
     }
+    if (!s.blowDaily || typeof s.blowDaily !== 'object') s.blowDaily = { day: '', count: 0 };
+    s.blowDaily.day = typeof s.blowDaily.day === 'string' ? s.blowDaily.day : '';
+    s.blowDaily.count = Math.max(0, Number(s.blowDaily.count) || 0);
     if (!s.effectivePractice || typeof s.effectivePractice !== 'object') s.effectivePractice = { count: 0, day: '', dayCount: 0 };
     s.effectivePractice.count = Math.max(0, Number(s.effectivePractice.count) || 0);
     s.effectivePractice.day = typeof s.effectivePractice.day === 'string' ? s.effectivePractice.day : '';
@@ -405,17 +408,21 @@ export const store = {
     return applied;
   },
 
-  awardBlowBonus({ mode, success }) {
-    if (!mode || !success) return 0;
+  awardBlowBonus({ mode, success, score }) {
+    if (!mode || !success || !Number.isFinite(score) || score < 60) return 0;
     const day = this.dayKey();
-    if (!this.state.blowAwards[day] || typeof this.state.blowAwards[day] !== 'object') this.state.blowAwards[day] = {};
-    if (this.state.blowAwards[day][mode]) return 0;
-    this.state.blowAwards[day][mode] = true;
-    const applied = this.applyPoints(2);
-    this.addLedger('blow', applied, '吹气热身达标：' + mode, { mode });
+    const daily = this.state.blowDaily;
+    if (daily.day !== day) {
+      daily.day = day;
+      daily.count = 0;
+    }
+    daily.count += 1;
+    const points = daily.count === 1 ? 5 : 1;
+    const applied = this.applyPoints(points);
+    this.addLedger('blow', applied, daily.count === 1 ? '吹气热身今日首次达标 +5' : '吹气热身再次达标 +1', { mode, score, count: daily.count });
     this.touchActivity();
     this.save();
-    this.announceAward({ kind: 'blow', mode, applied, points: applied, reason: '吹气热身达标 +2' });
+    this.announceAward({ kind: 'blow', mode, applied, points: applied, reason: daily.count === 1 ? '吹气热身今日首次达标 +5' : '吹气热身再次达标 +1' });
     return applied;
   },
 
