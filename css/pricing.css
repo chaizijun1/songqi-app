@@ -1,0 +1,287 @@
+.pricing-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px 22px;
+}
+
+.pricing-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.pricing-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--teal);
+  color: var(--sun);
+  font-family: "Songti SC", serif;
+  font-size: 1rem;
+}
+
+.pricing-nav nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.pricing-nav nav a {
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  text-decoration: none;
+}
+
+.pricing-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 26px 22px 64px;
+}
+
+.pricing-hero {
+  max-width: 660px;
+  margin: 24px 0 30px;
+}
+
+.pricing-hero h1 {
+  margin: 10px 0 12px;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: clamp(2.2rem, 4.5vw, 3.7rem);
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+}
+
+.pricing-hero p {
+  max-width: 560px;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  line-height: 1.8;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.pricing-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.pricing-card.is-featured {
+  border-color: rgba(12, 91, 86, 0.42);
+  box-shadow: 0 18px 44px rgba(12, 91, 86, 0.11);
+}
+
+.pricing-card.is-flagship {
+  border-color: rgba(238, 176, 73, 0.5);
+  background: linear-gradient(160deg, #fffdf5, #fff8e8);
+}
+
+.pricing-badge {
+  position: absolute;
+  top: -10px;
+  right: 16px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 0.56rem;
+  font-weight: 700;
+}
+
+.pricing-card.is-flagship .pricing-badge {
+  background: var(--sun-deep);
+}
+
+.pricing-card-head h2 {
+  margin: 8px 0 4px;
+  font-size: 1.25rem;
+}
+
+.pricing-card-head p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+}
+
+.pricing-tag {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pricing-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 18px 0 12px;
+}
+
+.pricing-price b {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 2.3rem;
+  letter-spacing: -0.05em;
+}
+
+.pricing-price small {
+  color: var(--ink-faint);
+  font-size: 0.6rem;
+}
+
+.pricing-cta {
+  width: 100%;
+  justify-content: center;
+}
+
+.pricing-list {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px dashed var(--line);
+  list-style: none;
+}
+
+.pricing-list li {
+  position: relative;
+  padding-left: 15px;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.pricing-list li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--teal);
+  font-weight: 800;
+}
+
+.pricing-list li.off {
+  color: var(--ink-faint);
+}
+
+.pricing-list li.off::before {
+  content: "—";
+  color: var(--ink-faint);
+}
+
+.pricing-table-wrap {
+  margin-top: 42px;
+}
+
+.pricing-table-wrap > h2,
+.pricing-faq > h2 {
+  margin-bottom: 12px;
+  font-size: 1.2rem;
+}
+
+.pricing-table {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--card);
+}
+
+.pricing-row {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr);
+  gap: 8px;
+  padding: 9px 13px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+}
+
+.pricing-row:first-child {
+  border-top: 0;
+}
+
+.pricing-row-head {
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 0.62rem;
+}
+
+.pricing-row b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pricing-row-head b {
+  color: var(--teal);
+}
+
+.pricing-faq {
+  margin-top: 38px;
+}
+
+.pricing-faq-row {
+  padding: 12px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.pricing-faq-row strong {
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.pricing-faq-row p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  line-height: 1.7;
+}
+
+.pricing-note {
+  margin-top: 28px;
+  color: var(--ink-faint);
+  font-size: 0.6rem;
+}
+
+@media (max-width: 840px) {
+  .pricing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pricing-card {
+    padding: 18px;
+  }
+
+  .pricing-row {
+    grid-template-columns: 1.35fr repeat(3, 1fr);
+    font-size: 0.61rem;
+    padding: 8px 9px;
+  }
+
+  .pricing-nav {
+    padding: 14px 16px;
+  }
+
+  .pricing-page {
+    padding: 18px 16px 48px;
+  }
+}
