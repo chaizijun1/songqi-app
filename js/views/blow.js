@@ -16,6 +16,9 @@ export function mountBlow(view, ctx) {
   let raf = 0;
   let timers = [];
   let active = false;
+  let cooldownUntil = 0;
+  let cooldownTimer = 0;
+  const COOLDOWN_MS = 15000;
   let mode = 'paper';
   let level = 0;
   let peak = 0;
@@ -54,7 +57,7 @@ export function mountBlow(view, ctx) {
     '</div>' +
     '<div class="blow-actions"><button class="btn btn-primary btn-large" data-blow-start>' + icon('wind', 21) + '开始吹气</button><button class="btn btn-ghost" data-blow-stop hidden>' + icon('stop', 18) + '停止</button></div>' +
     '<div class="blow-result" data-blow-result hidden></div>' +
-    '<p class="blow-note">' + icon('info', 15) + ' 嘴唇放松，像吹蜡烛一样，把气稳稳送出来。不用大喊。当前有效线：' + (Number(store.state.settings?.effectiveScoreThreshold) || 85) + ' 分。</p>' +
+    '<p class="blow-note">' + icon('info', 15) + ' 嘴唇放松，像吹蜡烛一样，把气稳稳送出来。不用大喊。每轮至少休息 15 秒；头晕、恶心或手麻请立即停止。当前有效线：' + (Number(store.state.settings?.effectiveScoreThreshold) || 85) + ' 分。</p>' +
     '</div>' +
     '<aside class="blow-side">' +
     '<div class="tip-card"><span class="tip-icon">' + icon('hand', 22) + '</span><h3>手背小测试</h3><p>把手背放在嘴前，轻轻吹一下。应该能感到一股凉凉的风。没有风，就再用力一点，但不要喊。</p></div>' +
@@ -113,7 +116,7 @@ export function mountBlow(view, ctx) {
   }
 
   async function start() {
-    if (active) return;
+    if (active || Date.now() < cooldownUntil) return;
     active = true;
     resetNumbers();
     els.start.disabled = true;
@@ -253,6 +256,7 @@ export function mountBlow(view, ctx) {
     els.result.querySelector('[data-blow-again]')?.addEventListener('click', () => { els.start.click(); });
     store.recordPractice({ type: 'blow', score, stars });
     if (success || score >= 60) successChime();
+    beginCooldown();
     meter?.stop();
     meter = null;
     active = false;
@@ -269,8 +273,9 @@ export function mountBlow(view, ctx) {
     els.stop.hidden = true;
     els.start.hidden = false;
     els.start.disabled = false;
-    els.status.textContent = '停下来了。准备好了再试。';
+    els.status.textContent = '停下来了。先休息一下再试。';
     resetScene();
+    beginCooldown();
   }
 
   function resetScene() {
@@ -307,6 +312,35 @@ export function mountBlow(view, ctx) {
     els.start.hidden = false;
     els.start.disabled = false;
     els.start.innerHTML = icon('wind', 21) + '开始吹气';
+    syncCooldown();
+  }
+
+  function syncCooldown() {
+    const left = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+    if (left > 0) {
+      els.start.hidden = false;
+      els.start.disabled = true;
+      els.start.innerHTML = icon('clock', 20) + '休息 ' + left + ' 秒';
+    } else {
+      els.start.disabled = false;
+      els.start.innerHTML = icon('wind', 21) + '开始吹气';
+    }
+  }
+
+  function beginCooldown() {
+    cooldownUntil = Date.now() + COOLDOWN_MS;
+    clearInterval(cooldownTimer);
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+      syncCooldown();
+      if (left <= 0) {
+        clearInterval(cooldownTimer);
+        cooldownTimer = 0;
+        if (!active) els.status.textContent = '休息好了，可以再吹一次。';
+      }
+    };
+    tick();
+    cooldownTimer = setInterval(tick, 250);
   }
 
   function setResultError(error) {
@@ -318,6 +352,7 @@ export function mountBlow(view, ctx) {
     active = false;
     cancelAnimationFrame(raf);
     timers.forEach((timer) => clearTimeout(timer));
+    clearInterval(cooldownTimer);
     meter?.stop();
     meter = null;
     document.body.classList.remove('focus-mode');
