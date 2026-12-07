@@ -1427,3 +1427,13 @@ html[data-reduce-motion="true"] *::after {
     font-size: 0.58rem;
   }
 }
+
+.header-tools .btn.pro-link,
+.header-tools .btn.pro-link:hover,
+.header-tools .btn.pro-link:focus-visible {
+  color: #fff;
+}
+
+.header-tools .btn.pro-link:hover {
+  background: var(--teal-deep);
+}
