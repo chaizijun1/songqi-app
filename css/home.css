@@ -826,3 +826,7 @@
     flex-direction: column;
   }
 }
+
+.hero h1 {
+  white-space: nowrap;
+}

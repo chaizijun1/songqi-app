@@ -23,7 +23,7 @@ export function mountHome(view) {
   view.innerHTML = '<section class="hero" data-page-title="孩子发音不准？p/b、t/d、g/k 送气音测评与练习｜风声小站">' +
     '<div class="hero-copy">' +
     '<span class="eyebrow"><span class="eyebrow-dot"></span>' + eyebrow + '</span>' +
-    '<h1>孩子发音不清，<br><span class="headline-mark">往往差在这一口气。</span></h1>' +
+    '<h1>孩子发音不清，<br><span class="headline-mark">差在这一口气。</span></h1>' +
     '<p class="lede">孩子把“兔子”说成“肚子”，把“开门”说成“该门”，常与送气不足有关。先判断气流，再选择练习组。</p>' +
     '<div class="hero-actions">' +
     '<a class="btn btn-primary btn-large" href="#/assess">' + icon('mic', 21) + '先做 2–3 分钟测评</a>' +
