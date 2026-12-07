@@ -23,10 +23,10 @@ export function mountHome(view) {
   view.innerHTML = '<section class="hero" data-page-title="孩子发音不准？p/b、t/d、g/k 送气音测评与练习｜风声小站">' +
     '<div class="hero-copy">' +
     '<span class="eyebrow"><span class="eyebrow-dot"></span>' + eyebrow + '</span>' +
-    '<h1>把每个字，<br><span class="headline-mark">说得清清爽爽。</span></h1>' +
-    '<p class="lede">孩子说话含混，常常不是“不会读”，而是 <strong>p、t、k、c、ch、q</strong> 这六个音没有把气送出来。录一句话，看看气流有没有到位。</p>' +
+    '<h1>孩子说话，<br><span class="headline-mark">总是差一口气？</span></h1>' +
+    '<p class="lede">如果他把“兔子”说成“肚子”，把“开门”说成“该门”，先别急着让他大声。很多字不是不会读，是嘴巴放开时没有把气送出来。</p>' +
     '<div class="hero-actions">' +
-    '<a class="btn btn-primary btn-large" href="#/assess">' + icon('mic', 21) + '开始 2–3 分钟测评</a>' +
+    '<a class="btn btn-primary btn-large" href="#/assess">' + icon('mic', 21) + '测一测，哪组最弱</a>' +
     '<a class="btn btn-ghost btn-large" href="#/practice/blow">' + icon('wind', 21) + '先玩吹气</a>' +
     '</div>' +
     '<ul class="trust-list"><li>' + icon('lock', 15) + '本地分析，不上传</li><li>' + icon('clock', 15) + '12 个音，约 2–3 分钟</li><li>' + icon('ear', 15) + '听得见的进步</li></ul>' +
@@ -45,7 +45,7 @@ export function mountHome(view) {
     '<div class="mini-stat"><span class="mini-icon teal">' + icon('wave', 20) + '</span><div><strong>' + (counts.assessmentCount || 0) + ' 次</strong><small>完成测评</small></div></div>' +
     '<div class="mini-quote">“' + quote + '”</div>' +
     '</section>' +
-    (IS_PAID ? '' : '<section class="pro-cta"><div><span class="kicker">免费体验版</span><h2>想解锁完整题库和无限闯关？</h2><p>专业版 Pro：600 个词、90 对听辨/对比、无限闯关和完整成长记录。一次购买，2 台设备。</p></div><a class="btn btn-primary" href="' + PRO_URL + '">了解专业版 ' + icon('arrow', 17) + '</a></section>') +
+    (IS_PAID ? '' : '<section class="pro-cta"><div><span class="kicker">免费体验版</span><h2>完整题库，在专业版里。</h2><p>600 个词、90 对练习，还有无限闯关。买一次，2 台设备能用。</p></div><a class="btn btn-primary" href="' + PRO_URL + '">看看专业版 ' + icon('arrow', 17) + '</a></section>') +
     '<section class="symptom-strip"><div class="symptom-head"><strong>家长常这样描述，不一定用“送气音”</strong><span>点一个最像的，直接去听差别</span></div><div class="symptom-chips"><a href="#/practice/pair?focus=t"><b>兔子→肚子</b> t/d</a><a href="#/practice/pair?focus=p"><b>苹果→饼果</b> p/b</a><a href="#/practice/pair?focus=k"><b>开门→该门</b> k/g</a><a href="#/practice/pair?focus=ch"><b>吃饭→知饭</b> ch/zh</a><a href="#/practice/pair?focus=q"><b>七→机</b> q/j</a><a href="#/practice/pair?focus=c"><b>菜→在</b> c/z</a></div></section>' +
     '</section>' +
     (summary ? renderProgressBanner(summary, latest) : renderFirstBanner()) +
@@ -73,7 +73,7 @@ export function mountHome(view) {
     '<div class="card why-card">' +
     '<span class="kicker">为什么是“送气”</span>' +
     '<h2>一口气，让字站起来</h2>' +
-    '<p>普通话的 b / p、d / t、g / k、z / c、zh / ch、j / q，区别不在“声带要不要抖”，而在<strong>放开后有没有一股气</strong>。气短了，两个音就黏在一起，听起来自然含混。</p>' +
+    '<p>普通话的 b / p、d / t、g / k、z / c、zh / ch、j / q，口型差不多，区别在放开时有没有一股气。气短了，两个音就黏在一起。</p>' +
     '<div class="sound-line">' +
     ['p', 't', 'k', 'c', 'ch', 'q'].map((initial) => '<span class="sound-token warm">' + initial + '</span>').join('') +
     '<span class="sound-arrow">送气</span>' +
@@ -83,11 +83,11 @@ export function mountHome(view) {
     '</div>' +
     '</section>' +
     '<section class="section how-section">' +
-    '<div class="section-head"><div><span class="kicker">我们怎么判断</span><h2>不是“声音像不像”，而是“气流够不够”</h2></div></div>' +
+    '<div class="section-head"><div><span class="kicker">我们怎么判断</span><h2>不看“像不像”，只看气够不够</h2></div></div>' +
     '<div class="how-grid">' +
     '<div class="how-card"><span class="how-icon">01</span><h3>先听自己的不送气音</h3><p>系统记录 b / d / g / z / zh / j 的“放开到出声”时间，当作孩子自己的标尺。</p></div>' +
     '<div class="how-card"><span class="how-icon">02</span><h3>再看送气音多出多少</h3><p>p / t / k / c / ch / q 应该明显更长、更有气流。我们比较同一个人两个音的差。</p></div>' +
-    '<div class="how-card"><span class="how-icon">03</span><h3>最后给一个能练的动作</h3><p>分数不是终点。每一次反馈都会指向一个具体动作：吹纸条、摸手背、慢一点读。</p></div>' +
+    '<div class="how-card"><span class="how-icon">03</span><h3>最后给一个能练的动作</h3><p>每次反馈只给一个动作：吹纸条、摸手背、慢一点读。</p></div>' +
     '</div>' +
     '<p class="disclaimer">' + icon('info', 15) + ' 这是一个送气音专项练习工具，不是普通话水平测试（PSC）。分数用于观察变化和选择练习，不替代老师或言语治疗师的专业评估。</p>' +
     '</section>';

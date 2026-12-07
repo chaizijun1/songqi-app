@@ -44,7 +44,7 @@ export function mountReport(view, ctx) {
 
     '<section class="section report-section">' +
     '<div class="section-head"><div><span class="kicker">六组双胞胎</span><h2>气流到底差在哪里</h2></div><span class="soft-chip">' + validPairs.length + ' / 6 组有效</span></div>' +
-    '<p class="section-intro">系统会先找到稳定的韵母，再只向前回溯最多 300 ms 找辅音释放点；前面的点击、呼吸和空白不计入。下面两根条是“释放到出声”的长度，不是越长越好，而是送气音要明显多出一截，同时气流要有足够的湍流强度。' + (hasAudio ? ' 你还可以回放这次录音。' : '') + '</p>' +
+    '<p class="section-intro">系统先找稳定的韵母，再往前最多 300 ms 找辅音放开的位置。前面的点击、呼吸和空白不算。下面两根条表示“放开到出声”的长度：送气音要明显长一截，气流也要够强。' + (hasAudio ? ' 你还可以回放这次录音。' : '') + '</p>' +
     '<div class="pair-report-list">' + validPairs.map((pair) => pairReport(pair, hasAudio)).join('') + '</div>' +
     (validPairs.length < 6 ? '<p class="tiny missing-note">' + icon('info', 14) + ' 有几组没有录完整，因此综合分只按有效组计算。下次可以重测这几组。</p>' : '') +
     '</section>' +

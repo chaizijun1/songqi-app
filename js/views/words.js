@@ -67,7 +67,7 @@ export function mountWords(view, ctx) {
       (baseline ? '<div class="baseline-banner ready"><span class="baseline-icon">' + icon('check', 20) + '</span><div><strong>基线已就绪</strong><small>你的 ' + pair + ' 音约 ' + Math.round(baseline.noiseMs) + ' ms；词语会用它来判断送气够不够。</small></div></div>' : '<div class="baseline-banner"><span class="baseline-icon">' + icon('target', 20) + '</span><div><strong>还没有基线</strong><small>可以先练，但 c / ch / q 的单项分只作参考。去对比实验室读一组，或完成测评后再回来。</small></div><a class="btn btn-small btn-ghost" href="#/practice/pair?focus=' + focus + '&recalibrate=1">去校准</a></div>') +
       '<div class="setup-actions"><button class="btn btn-primary btn-large" data-start-words>' + icon('mic', 20) + '开始这一轮</button><a class="btn btn-ghost" href="#/practice">先回去</a></div>' +
       '</div>' +
-(IS_PAID ? '' : '<div class="edition-note">体验版：每个音 10 个词、每个难度 1 对，无限闯关关闭；专业版解锁完整题库和无限闯关。</div>') +
+(IS_PAID ? '' : '<div class="edition-note">体验版：每个音 10 个词、每个难度 1 对，无限闯关关闭；专业版包含完整题库和无限闯关。</div>') +
       (IS_PAID ? '<div class="challenge-card"><span class="challenge-flame">' + icon('flame', 24) + '</span><div><span class="kicker">无限闯关</span><h3>混合 200 个词，连续挑战</h3><p>不选音组、不选题量；每 20 个词块均分达到 75 分得积分。100 个、200 个和通关还有额外奖励。</p></div><button class="btn btn-primary" data-challenge-words>开始闯关</button></div>' : '') +
       '</section>';
 
