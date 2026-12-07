@@ -1,6 +1,7 @@
 import { store } from '../store.js';
 import { PAIRS, SOUNDS, WORDS, ENCOURAGEMENTS, ASPIRATED } from '../data.js';
 import { icon } from '../icons.js';
+import { IS_PAID, PRO_URL } from '../edition.js';
 import { mascotSvg, starsMarkup, scoreToneClass } from '../ui.js';
 
 export function mountHome(view) {
@@ -44,6 +45,7 @@ export function mountHome(view) {
     '<div class="mini-stat"><span class="mini-icon teal">' + icon('wave', 20) + '</span><div><strong>' + (counts.assessmentCount || 0) + ' 次</strong><small>完成测评</small></div></div>' +
     '<div class="mini-quote">“' + quote + '”</div>' +
     '</section>' +
+    (IS_PAID ? '' : '<section class="pro-cta"><div><span class="kicker">免费体验版</span><h2>想解锁完整题库和无限闯关？</h2><p>专业版 Pro：600 个词、90 对听辨/对比、无限闯关和完整成长记录。一次购买，2 台设备。</p></div><a class="btn btn-primary" href="' + PRO_URL + '">了解专业版 ' + icon('arrow', 17) + '</a></section>') +
     '<section class="symptom-strip"><div class="symptom-head"><strong>家长常这样描述，不一定用“送气音”</strong><span>点一个最像的，直接去听差别</span></div><div class="symptom-chips"><a href="#/practice/pair?focus=t"><b>兔子→肚子</b> t/d</a><a href="#/practice/pair?focus=p"><b>苹果→饼果</b> p/b</a><a href="#/practice/pair?focus=k"><b>开门→该门</b> k/g</a><a href="#/practice/pair?focus=ch"><b>吃饭→知饭</b> ch/zh</a><a href="#/practice/pair?focus=q"><b>七→机</b> q/j</a><a href="#/practice/pair?focus=c"><b>菜→在</b> c/z</a></div></section>' +
     '</section>' +
     (summary ? renderProgressBanner(summary, latest) : renderFirstBanner()) +
