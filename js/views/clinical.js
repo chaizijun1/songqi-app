@@ -52,8 +52,8 @@ export function mountClinical(view, ctx) {
     TARGETS.forEach((initial) => {
       list.push(...WORDS.filter((word) => word.initial === initial).slice(0, 8));
     });
-    ['b', 'd'].forEach((initial) => {
-      const word = WORDS.find((item) => item.initial === initial);
+    ['p', 't'].forEach((initial) => {
+      const word = WORDS.filter((item) => item.initial === initial)[8];
       if (word) list.push(word);
     });
     return list.slice(0, 50);
@@ -106,7 +106,7 @@ export function mountClinical(view, ctx) {
       return '<section class="card clinical-card clinical-screening"><div class="card-topline"><span class="kicker">05 · 50 词筛查</span><span class="soft-chip">进行中</span></div><h2>目标音 50 词筛查</h2><div class="screening-progress"><span>第 ' + (screeningIndex + 1) + ' / ' + screeningWords.length + ' 词</span><span>' + pct + '%</span></div><div class="screening-bar"><i style="width:' + pct + '%"></i></div><div class="screening-word"><b>' + esc(word.word) + '</b><small>' + esc(word.pinyin || '') + ' · ' + word.initial + '</small></div><div class="screening-buttons"><button data-screen-mark="correct">正确</button><button data-screen-mark="substitution">替代</button><button data-screen-mark="omission">遗漏</button><button data-screen-mark="distortion">歪曲</button><button data-screen-mark="addition">添加</button></div><p class="tiny">替代：说成另一个音；遗漏：没读；歪曲：音不对；添加：多音。按你听到的选。</p><button class="text-link" data-screen-abort>退出本次筛查</button></section>';
     }
     const delta = baseline && latest ? latest.accuracy - baseline.accuracy : null;
-    return '<section class="card clinical-card clinical-screening"><div class="card-topline"><span class="kicker">05 · 50 词筛查</span><span class="soft-chip">家庭筛查</span></div><h2>目标音 50 词筛查</h2><p class="tiny">6 个目标音各 8 词，加 2 个对照词；共 50 词。它是家庭筛查，不是标准化诊断。</p>' + (latest ? '<div class="screening-summary"><div><b>' + latest.accuracy + '%</b><span>最近一次 · ' + latest.date + '</span></div><div><b>' + latest.correct + '/' + latest.total + '</b><span>正确词数</span></div><div><b>' + (delta === null ? '—' : (delta >= 0 ? '+' : '') + delta) + '</b><span>相对基线</span></div></div><div class="screening-errors">' + ['substitution','omission','distortion','addition'].map((key) => '<span>' + ({substitution:'替代',omission:'遗漏',distortion:'歪曲',addition:'添加'}[key]) + ' ' + (latest.errors?.[key] || 0) + '</span>').join('') + '</div>' : '<p class="tiny">还没有筛查记录。第一次完成后会作为基线，之后可复测比较。</p>') + '<button class="btn btn-small btn-primary" data-start-screening>' + (latest ? '再做一次复测' : '开始 50 词筛查') + '</button></section>';
+    return '<section class="card clinical-card clinical-screening"><div class="card-topline"><span class="kicker">05 · 50 词筛查</span><span class="soft-chip">家庭筛查</span></div><h2>目标音 50 词筛查</h2><p class="tiny">覆盖 6 个目标音，共 50 词。它是家庭筛查，不是标准化诊断。</p>' + (latest ? '<div class="screening-summary"><div><b>' + latest.accuracy + '%</b><span>最近一次 · ' + latest.date + '</span></div><div><b>' + latest.correct + '/' + latest.total + '</b><span>正确词数</span></div><div><b>' + (delta === null ? '—' : (delta >= 0 ? '+' : '') + delta) + '</b><span>相对基线</span></div></div><div class="screening-errors">' + ['substitution','omission','distortion','addition'].map((key) => '<span>' + ({substitution:'替代',omission:'遗漏',distortion:'歪曲',addition:'添加'}[key]) + ' ' + (latest.errors?.[key] || 0) + '</span>').join('') + '</div>' : '<p class="tiny">还没有筛查记录。第一次完成后会作为基线，之后可复测比较。</p>') + '<button class="btn btn-small btn-primary" data-start-screening>' + (latest ? '再做一次复测' : '开始 50 词筛查') + '</button></section>';
   }
 
   function render() {
