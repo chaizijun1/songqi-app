@@ -44,12 +44,18 @@
 .pricing-page {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 26px 22px 64px;
+  padding: 10px 22px 64px;
+}
+
+.pricing-title {
+  margin: 6px 0 16px;
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
 }
 
 .pricing-hero {
   max-width: 660px;
-  margin: 24px 0 30px;
+  margin: 0;
 }
 
 .pricing-hero h1 {
@@ -282,6 +288,11 @@
   }
 
   .pricing-page {
-    padding: 18px 16px 48px;
+    padding: 8px 16px 48px;
+  }
+
+  .pricing-title {
+    margin: 2px 0 12px;
+    font-size: 1.25rem;
   }
 }
