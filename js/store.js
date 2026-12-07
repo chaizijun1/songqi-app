@@ -24,7 +24,7 @@ const defaultState = () => ({
   assessmentPenaltyDays: {},
   challengeAwards: {},
   blowDaily: { day: '', count: 0 },
-  clinical: { profile: { initials: '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, sessions: [], notes: '' },
+  clinical: { activeCaseId: '', cases: [], profile: { initials: '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, sessions: [], notes: '' },
   effectivePractice: { count: 0, day: '', dayCount: 0 },
   stars: 0,
   updatedAt: null,
@@ -101,6 +101,18 @@ export const store = {
     s.clinical.targets = Array.isArray(s.clinical.targets) ? s.clinical.targets.filter((x) => ['p','t','k','c','ch','q'].includes(x)).slice(0, 2) : [];
     s.clinical.probes = s.clinical.probes && typeof s.clinical.probes === 'object' ? s.clinical.probes : {};
     s.clinical.sessions = Array.isArray(s.clinical.sessions) ? s.clinical.sessions : [];
+    if (!Array.isArray(s.clinical.cases)) s.clinical.cases = [];
+    if (!s.clinical.cases.length) {
+      s.clinical.cases = [{ id: 'case_' + Date.now(), name: s.clinical.profile?.initials || '个案 1', profile: s.clinical.profile, intake: s.clinical.intake, targets: s.clinical.targets, discrimination: s.clinical.discrimination, probes: s.clinical.probes, sessions: s.clinical.sessions, notes: s.clinical.notes || '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }];
+      s.clinical.activeCaseId = s.clinical.cases[0].id;
+    }
+    if (!s.clinical.cases.some((item) => item.id === s.clinical.activeCaseId)) s.clinical.activeCaseId = s.clinical.cases[0].id;
+    const activeCase = s.clinical.cases.find((item) => item.id === s.clinical.activeCaseId);
+    if (activeCase) {
+      for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'sessions', 'notes']) {
+        if (activeCase[key] !== undefined) s.clinical[key] = activeCase[key];
+      }
+    }
     s.blowDaily.day = typeof s.blowDaily.day === 'string' ? s.blowDaily.day : '';
     s.blowDaily.count = Math.max(0, Number(s.blowDaily.count) || 0);
     if (!s.effectivePractice || typeof s.effectivePractice !== 'object') s.effectivePractice = { count: 0, day: '', dayCount: 0 };
@@ -430,10 +442,70 @@ export const store = {
     return applied;
   },
 
+  syncClinicalCase() {
+    const clinical = this.state.clinical;
+    if (!Array.isArray(clinical.cases) || !clinical.activeCaseId) return;
+    const index = clinical.cases.findIndex((item) => item.id === clinical.activeCaseId);
+    if (index < 0) return;
+    clinical.cases[index] = {
+      ...clinical.cases[index],
+      profile: clinical.profile,
+      intake: clinical.intake,
+      targets: clinical.targets,
+      discrimination: clinical.discrimination,
+      probes: clinical.probes,
+      sessions: clinical.sessions,
+      notes: clinical.notes,
+      name: clinical.profile?.initials || clinical.cases[index].name || '未命名个案',
+      updatedAt: new Date().toISOString(),
+    };
+  },
+
   updateClinical(patch = {}) {
     this.state.clinical = { ...this.state.clinical, ...patch, updatedAt: new Date().toISOString() };
+    this.syncClinicalCase();
     this.save();
     return this.state.clinical;
+  },
+
+  switchClinicalCase(id) {
+    const clinical = this.state.clinical;
+    if (!Array.isArray(clinical.cases)) return null;
+    const target = clinical.cases.find((item) => item.id === id);
+    if (!target) return null;
+    this.syncClinicalCase();
+    clinical.activeCaseId = target.id;
+    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'sessions', 'notes']) {
+      if (target[key] !== undefined) clinical[key] = target[key];
+    }
+    this.save();
+    return target;
+  },
+
+  createClinicalCase(name = '') {
+    const clinical = this.state.clinical;
+    if (!Array.isArray(clinical.cases) || clinical.cases.length >= 5) return null;
+    this.syncClinicalCase();
+    const id = 'case_' + Date.now();
+    const item = { id, name: name || '个案 ' + (clinical.cases.length + 1), profile: { initials: name || '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, sessions: [], notes: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    clinical.cases.push(item);
+    clinical.activeCaseId = id;
+    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'sessions', 'notes']) clinical[key] = item[key];
+    this.save();
+    return item;
+  },
+
+  deleteClinicalCase(id) {
+    const clinical = this.state.clinical;
+    if (!Array.isArray(clinical.cases) || clinical.cases.length <= 1) return false;
+    const index = clinical.cases.findIndex((item) => item.id === id);
+    if (index < 0) return false;
+    clinical.cases.splice(index, 1);
+    clinical.activeCaseId = clinical.cases[0].id;
+    const target = clinical.cases[0];
+    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'sessions', 'notes']) clinical[key] = target[key];
+    this.save();
+    return true;
   },
 
   addClinicalSession(entry) {
@@ -441,6 +513,7 @@ export const store = {
     clinical.sessions = Array.isArray(clinical.sessions) ? clinical.sessions : [];
     clinical.sessions.unshift({ id: 'cs_' + Date.now(), date: new Date().toISOString().slice(0, 10), ...entry });
     clinical.sessions = clinical.sessions.slice(0, 60);
+    this.syncClinicalCase();
     this.save();
     return clinical.sessions[0];
   },

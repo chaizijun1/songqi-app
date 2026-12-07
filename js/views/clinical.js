@@ -56,6 +56,7 @@ export function mountClinical(view, ctx) {
       '<header class="page-head clinical-head"><div><span class="kicker">' + icon('heart', 16) + ' 旗舰版 · 临床协作</span><h1>构音训练工作台</h1><p class="lede">把治疗师布置的家庭练习，做得更有反馈、更容易坚持。这里记录的是训练过程，不替代医学评估、诊断或治疗。</p></div><div class="clinical-actions"><a class="btn btn-ghost" href="#/practice/ear">听辨练习</a><button class="btn btn-ghost" data-clinical-export>导出个案</button><button class="btn btn-primary" data-clinical-print>' + icon('printer', 17) + '打印报告</button></div></header>' +
       (demo ? '<div class="clinical-demo">演示模式：下面是示例个案，操作不会写入正式记录。要保存自己的个案，请用旗舰版激活码进入。</div>' : '') +
       '<div class="clinical-note">' + icon('info', 16) + ' 本工作台不采集或上传录音。个案信息、探测和记录只保存在这台设备的浏览器里。</div>' +
+      (!demo && Array.isArray(c.cases) && c.cases.length ? '<div class="clinical-casebar"><label>当前个案<select data-case-switch>' + c.cases.map((item) => '<option value="' + esc(item.id) + '" ' + (item.id === c.activeCaseId ? 'selected' : '') + '>' + esc(item.profile?.initials || item.name || '未命名') + '</option>').join('') + '</select></label><button class="btn btn-small btn-primary" data-case-new>+ 新个案</button><button class="btn btn-small btn-ghost" data-case-delete>删除当前</button><span>最多 5 个</span></div>' : '') +
       '<div class="clinical-grid">' +
       '<section class="card clinical-card"><div class="card-topline"><span class="kicker">01 · 个案</span><span class="soft-chip">本机</span></div><h2>先记录，不急着下结论</h2><div class="clinical-fields"><label class="field"><span>称呼/缩写</span><input data-clinical-field="initials" maxlength="16" value="' + esc(c.profile?.initials) + '" placeholder="例如：小雨"></label><label class="field"><span>年龄</span><input data-clinical-field="age" maxlength="8" value="' + esc(c.profile?.age) + '" placeholder="例如：5 岁 3 个月"></label></div><div class="clinical-fields three"><label class="field"><span>听力</span><select data-intake="hearing">' + intakeOption(intake.hearing) + '</select></label><label class="field"><span>口腔结构</span><select data-intake="oral">' + intakeOption(intake.oral) + '</select></label><label class="field"><span>语言理解</span><select data-intake="language">' + intakeOption(intake.language) + '</select></label></div><div class="clinical-redflags"><span>需要先转介的情况</span>' + ['听力异常','腭裂/结构','舌系带','语言理解','其他'].map((label) => '<label><input type="checkbox" data-redflag="' + label + '" ' + ((intake.redFlags || []).includes(label) ? 'checked' : '') + '> ' + label + '</label>').join('') + '</div>' + (redFlag ? '<p class="clinical-alert">' + icon('info', 15) + ' 存在需要专业评估的情况。建议先完成听力、口腔结构或语言评估，再进入训练。</p>' : '<p class="tiny">如果听力、口腔结构或语言理解有问题，先转介专业评估，不要只用练习工具。</p>') + '</section>' +
 
@@ -158,6 +159,24 @@ export function mountClinical(view, ctx) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       toast('个案已导出');
+    });
+    view.querySelector('[data-case-switch]')?.addEventListener('change', (event) => {
+      store.switchClinicalCase(event.target.value);
+      render();
+    });
+    view.querySelector('[data-case-new]')?.addEventListener('click', () => {
+      const item = store.createClinicalCase();
+      if (!item) { toast('最多 5 个案例'); return; }
+      toast('已新建个案');
+      render();
+    });
+    view.querySelector('[data-case-delete]')?.addEventListener('click', () => {
+      const c = current();
+      if (!Array.isArray(c.cases) || c.cases.length <= 1) { toast('至少保留一个案例'); return; }
+      if (!window.confirm('删除当前个案？此操作不可撤销。')) return;
+      store.deleteClinicalCase(c.activeCaseId);
+      toast('个案已删除');
+      render();
     });
     view.querySelector('[data-clinical-print]')?.addEventListener('click', () => window.print());
   }
