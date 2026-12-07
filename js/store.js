@@ -352,6 +352,7 @@ export const store = {
     this.touchActivity();
     this.save();
     this.announceAward({ ...award, kind: 'assessment' });
+    if (report.overall >= 100) this.awardPerfectBonus({ type: 'assessment', score: report.overall, label: '测评满分奖励' });
     return award;
   },
 
@@ -397,6 +398,7 @@ export const store = {
       reasons.push(reason);
     };
     if (count % 20 === 0 && blockAvg >= 75) mark('block:' + count, 5, '第 ' + count + ' 组达标');
+    if (blockAvg >= 100) mark('perfect:' + count, 1, '第 ' + count + ' 组满分 +1');
     if (count === 100 && cumulativeAvg >= 75) mark('bonus:100', 15, '闯关 100 组奖励');
     if (count === 200 && cumulativeAvg >= 75) mark('bonus:200', 30, '闯关 200 组奖励');
     if (count === 200 && cumulativeAvg >= 75) mark('complete:200', 20, '本轮闯关完成');
@@ -408,8 +410,18 @@ export const store = {
     return applied;
   },
 
+  awardPerfectBonus({ type, score, label = '满分奖励' }) {
+    if (!Number.isFinite(score) || score < 100) return 0;
+    const applied = this.applyPoints(1);
+    this.addLedger('perfect', applied, label + ' +1', { type, score });
+    this.save();
+    this.announceAward({ kind: 'perfect', type, score, applied, points: applied, reason: label + ' +1' });
+    return applied;
+  },
+
   awardBlowBonus({ mode, success, score }) {
-    if (!mode || !success || !Number.isFinite(score) || score < 60) return 0;
+    const threshold = Number(this.state.settings?.effectiveScoreThreshold) || EFFECTIVE_PRACTICE.defaultThreshold;
+    if (!mode || !success || !Number.isFinite(score) || score < threshold) return 0;
     const day = this.dayKey();
     const daily = this.state.blowDaily;
     if (daily.day !== day) {
@@ -457,6 +469,8 @@ export const store = {
       effectiveAward = award;
     }
 
+    const perfect = this.awardPerfectBonus({ type, score, label: '练习满分奖励' });
+
     const afterEntries = this.todayPracticeEntries();
     const goal = dailyGoalStatus(afterEntries);
     let dailyBonus = 0;
@@ -477,7 +491,7 @@ export const store = {
       applied,
       dailyBonus,
       effective,
-      effectiveCount: this.state.effectivePractice.count, effectiveToday: this.state.effectivePractice.dayCount,
+      effectiveCount: this.state.effectivePractice.count, effectiveToday: this.state.effectivePractice.dayCount, perfect,
       effectivePoints: effectiveAward.total,
       reason: dailyBonus ? (effectiveAward.reason ? effectiveAward.reason + '；每日目标 +' + dailyBonus : '每日目标 +' + dailyBonus) : (effective ? effectiveAward.reason || '有效练习已记录，尚未到 20 个积分节点' : '这次未达到有效练习分数线，不计积分'),
       goal,

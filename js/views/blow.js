@@ -54,7 +54,7 @@ export function mountBlow(view, ctx) {
     '</div>' +
     '<div class="blow-actions"><button class="btn btn-primary btn-large" data-blow-start>' + icon('wind', 21) + '开始吹气</button><button class="btn btn-ghost" data-blow-stop hidden>' + icon('stop', 18) + '停止</button></div>' +
     '<div class="blow-result" data-blow-result hidden></div>' +
-    '<p class="blow-note">' + icon('info', 15) + ' 嘴唇放松，像吹蜡烛一样，把气稳稳送出来。不用大喊。</p>' +
+    '<p class="blow-note">' + icon('info', 15) + ' 嘴唇放松，像吹蜡烛一样，把气稳稳送出来。不用大喊。当前有效线：' + (Number(store.state.settings?.effectiveScoreThreshold) || 85) + ' 分。</p>' +
     '</div>' +
     '<aside class="blow-side">' +
     '<div class="tip-card"><span class="tip-icon">' + icon('hand', 22) + '</span><h3>手背小测试</h3><p>把手背放在嘴前，轻轻吹一下。应该能感到一股凉凉的风。没有风，就再用力一点，但不要喊。</p></div>' +
@@ -227,7 +227,8 @@ export function mountBlow(view, ctx) {
     const strength = Math.min(100, avgLevel * 145);
     let score = Math.round(0.72 * sustain + 0.28 * strength);
     if (mode === 'candle' && candleOut) score = Math.max(score, 78);
-    const success = candleOut || score >= 60 || (mode === 'paper' && peak >= 0.5) || (mode === 'ball' && peak >= 0.55);
+    const threshold = Number(store.state.settings?.effectiveScoreThreshold) || 85;
+    const success = score >= threshold;
     modeSuccess = success;
     const stars = score >= 82 ? 3 : score >= 60 ? 2 : 1;
     state.score = score;
@@ -238,11 +239,11 @@ export function mountBlow(view, ctx) {
     els.start.hidden = false;
     els.start.disabled = false;
     els.start.innerHTML = icon('rotate', 20) + '再吹一次';
-    els.status.textContent = mode === 'candle' && candleOut ? '蜡烛灭啦！' : success ? '这股气很稳！' : '有风了，再稳一点';
+    els.status.textContent = success ? '这股气很稳！' : mode === 'candle' && candleOut ? '蜡烛灭了，但分数还没到有效线。' : '有风了，再稳一点';
     els.result.hidden = false;
     const bonus = store.awardBlowBonus({ mode, success, score });
     const modeText = mode === 'candle'
-      ? (candleOut ? '蜡烛被吹灭了。' : success ? '火苗晃得很厉害，再坚持一下就能灭。' : '这次气还不够，火苗只是摇了摇。')
+      ? (candleOut ? (success ? '蜡烛被吹灭了。' : '蜡烛被吹灭了，但这次分数还没到有效线，不计分。') : '这次气还不够，火苗只是摇了摇。')
       : mode === 'ball'
         ? (success ? '小球被气流托起来了。' : '小球只抬起一点，再集中一点吹。')
         : (success ? '纸条被吹得飘起来。' : '纸条只动了一点，再送稳一点。');
