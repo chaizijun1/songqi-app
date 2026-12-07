@@ -1266,3 +1266,390 @@
   }
 }
 
+
+/* Realistic tissue sheet */
+.blow-rig-paper {
+  height: 300px;
+  perspective: 600px;
+}
+
+.tissue-bar {
+  position: absolute;
+  left: 50%;
+  top: 34px;
+  width: 166px;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(#d7b58a, #a77a4a);
+  transform: translateX(-50%);
+  box-shadow: 0 2px 2px rgba(60, 40, 20, 0.18);
+}
+
+.tissue-string {
+  position: absolute;
+  top: 38px;
+  width: 1px;
+  height: 22px;
+  background: rgba(90, 70, 50, 0.55);
+}
+
+.tissue-string.left { left: calc(50% - 48px); }
+.tissue-string.right { left: calc(50% + 47px); }
+
+.tissue-sheet {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  width: 156px;
+  height: 178px;
+  margin-left: -78px;
+  transform: rotate(-4deg);
+  transform-origin: 50% 0;
+  transition: transform 0.075s linear;
+  background:
+    radial-gradient(ellipse at 22% 34%, rgba(255,255,255,0.95), transparent 24%),
+    radial-gradient(ellipse at 72% 18%, rgba(255,255,255,0.75), transparent 20%),
+    repeating-linear-gradient(102deg, rgba(190, 175, 150, 0.12) 0 1px, transparent 1px 14px),
+    linear-gradient(115deg, #fffefa 0%, #f8f5ec 48%, #eee9dd 100%);
+  clip-path: polygon(4% 0, 96% 1%, 100% 13%, 97% 34%, 100% 52%, 96% 72%, 99% 90%, 88% 98%, 70% 96%, 55% 100%, 39% 97%, 22% 100%, 7% 95%, 2% 82%, 0 62%, 3% 42%, 0 22%);
+  filter: drop-shadow(0 10px 8px rgba(84, 65, 40, 0.12));
+  opacity: 0.96;
+  will-change: transform;
+}
+
+.tissue-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 0 44%, rgba(255,255,255,0.65) 46%, transparent 52%);
+  clip-path: inherit;
+  opacity: 0.8;
+}
+
+.tissue-sheet::after {
+  content: "";
+  position: absolute;
+  left: 9%;
+  right: 5%;
+  bottom: 3%;
+  height: 12%;
+  border-radius: 50%;
+  background: rgba(194, 176, 145, 0.16);
+  filter: blur(3px);
+  transform: rotate(-2deg);
+}
+
+.tissue-crease {
+  position: absolute;
+  display: block;
+  width: 1px;
+  background: linear-gradient(transparent, rgba(170, 150, 118, 0.28), transparent);
+  transform-origin: top;
+}
+
+.tissue-crease.c1 { left: 28%; top: 6%; height: 82%; transform: rotate(4deg); }
+.tissue-crease.c2 { left: 62%; top: 3%; height: 72%; transform: rotate(-6deg); }
+.tissue-crease.c3 { left: 82%; top: 12%; height: 52%; transform: rotate(8deg); }
+
+.tissue-curl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 10px;
+  background: linear-gradient(180deg, transparent, rgba(213, 199, 173, 0.55));
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 78% 38%, 63% 100%, 48% 42%, 34% 100%, 18% 36%, 7% 92%);
+}
+
+.tissue-sheet.is-flutter {
+  filter: drop-shadow(0 10px 8px rgba(84, 65, 40, 0.12)) brightness(1.035);
+}
+
+/* Realistic funnel ball */
+.blow-rig-ball {
+  height: 300px;
+}
+
+.ball-plate {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  width: 214px;
+  height: 25px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #d6e8e1, #a9cbc0 65%, transparent 70%);
+  transform: translateX(-50%);
+}
+
+.ball-tube {
+  position: absolute;
+  left: 50%;
+  bottom: 38px;
+  width: 34px;
+  height: 116px;
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(90deg, #9bc4b8, #eefaf6 36%, #c4e2d9 70%, #8db7ab);
+  border: 1px solid rgba(59, 119, 105, 0.18);
+  transform: translateX(-50%);
+  box-shadow: inset 3px 0 5px rgba(255,255,255,0.6), 0 5px 8px rgba(29, 84, 73, 0.1);
+}
+
+.ball-tube i {
+  position: absolute;
+  left: 9px;
+  top: 12px;
+  width: 2px;
+  height: 78px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.55);
+}
+
+.ball-tube i + i {
+  left: 22px;
+  height: 62px;
+  top: 24px;
+  opacity: 0.5;
+}
+
+.ball-funnel {
+  position: absolute;
+  left: 50%;
+  bottom: 148px;
+  width: 118px;
+  height: 58px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #f5fffb 0%, #d4eee6 34%, #a9d2c7 100%);
+  clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 4px 3px rgba(28, 85, 72, 0.1));
+}
+
+.ball-funnel::before {
+  content: "";
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  top: -4px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f8fffc;
+  box-shadow: inset 0 1px 2px rgba(53, 110, 97, 0.12);
+}
+
+.ball-funnel b {
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: 12px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.6);
+}
+
+.ball-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 191px;
+  width: 52px;
+  height: 12px;
+  margin-left: -26px;
+  border-radius: 50%;
+  background: rgba(42, 99, 85, 0.23);
+  filter: blur(3px);
+  transform-origin: center;
+  transition: transform 0.07s linear, opacity 0.07s linear;
+}
+
+.ball {
+  position: absolute;
+  left: 50%;
+  bottom: 200px;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, #fffdf3 0 10%, #fff1bd 18%, #f4cf77 38%, #e7aa42 70%, #c7812f 100%);
+  box-shadow: inset -5px -6px 9px rgba(135, 79, 22, 0.2), inset 4px 4px 8px rgba(255,255,255,0.7), 0 7px 10px rgba(108, 76, 28, 0.2);
+  transition: transform 0.06s linear;
+  z-index: 3;
+}
+
+.ball::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 11px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.8);
+  filter: blur(1px);
+  transform: rotate(-25deg);
+}
+
+.ball::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 21px;
+  height: 1px;
+  border-radius: 50%;
+  background: rgba(160, 100, 30, 0.25);
+  transform: rotate(-20deg);
+}
+
+/* Realistic anchored candle flame */
+.blow-rig-candle {
+  height: 300px;
+}
+
+.candle-table {
+  bottom: 20px;
+  width: 236px;
+  height: 26px;
+  background: radial-gradient(ellipse, #f7e8c8, #e8cf9d 65%, rgba(232,207,157,0.15) 70%);
+  box-shadow: 0 3px 6px rgba(100, 70, 30, 0.08);
+}
+
+.candle {
+  bottom: 40px;
+  width: 56px;
+}
+
+.candle-body {
+  height: 122px;
+  background: linear-gradient(90deg, #fffaf0 0%, #f8e8c9 34%, #ecd1a3 72%, #d5ad72 100%);
+  border-radius: 8px 8px 5px 5px;
+  box-shadow: inset 2px 0 3px rgba(255,255,255,0.72), inset -4px 0 6px rgba(126, 82, 32, 0.16), 0 7px 13px rgba(100, 68, 30, 0.12);
+}
+
+.candle-body span {
+  left: 10px;
+  top: 16px;
+  width: 6px;
+  height: 62px;
+  background: rgba(255,255,255,0.42);
+}
+
+.wax-drip {
+  position: absolute;
+  right: 8px;
+  top: 2px;
+  width: 6px;
+  height: 28px;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(#f6dfb5, #e4bd83);
+}
+
+.wax-drip.second {
+  right: 21px;
+  top: 1px;
+  height: 17px;
+  width: 4px;
+  opacity: 0.85;
+}
+
+.candle-wick {
+  left: 50%;
+  top: -13px;
+  width: 3px;
+  height: 17px;
+  background: linear-gradient(#7b5332, #2e1e12);
+  transform: translateX(-50%);
+  border-radius: 1px;
+}
+
+.candle-flame {
+  position: absolute;
+  left: 50%;
+  bottom: 132px;
+  width: 36px;
+  height: 54px;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  z-index: 2;
+}
+
+.candle-flame i {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 0;
+  height: 48px;
+  border-radius: 50% 50% 42% 42%;
+  transform-origin: 50% 100%;
+  background:
+    radial-gradient(ellipse at 50% 82%, #fffbea 0 12%, #ffec9f 20%, #ffc44e 48%, #f27a36 77%, #d95035 100%);
+  clip-path: polygon(50% 0, 71% 28%, 84% 58%, 88% 78%, 68% 100%, 50% 94%, 32% 100%, 12% 78%, 16% 58%, 29% 28%);
+  box-shadow: 0 0 20px rgba(255, 177, 52, 0.5), 0 0 46px rgba(255, 160, 42, 0.2);
+  transition: transform 0.07s linear, opacity 0.22s ease;
+  will-change: transform;
+}
+
+.candle-flame::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,225,134,0.9), rgba(255,177,52,0) 70%);
+  transform: translateX(-50%);
+}
+
+.candle.is-out .candle-flame {
+  opacity: 0;
+  transform: translateX(-50%) scaleY(0.08) scaleX(0.4);
+}
+
+.candle.is-out .candle-flame i {
+  opacity: 0;
+}
+
+.candle-smoke {
+  left: 50%;
+  bottom: 146px;
+  width: 46px;
+  height: 78px;
+  transform: translateX(-50%);
+  z-index: 4;
+}
+
+.candle-smoke i {
+  width: 7px;
+  background: linear-gradient(transparent, rgba(92, 88, 82, 0.3), transparent);
+}
+
+@media (max-width: 640px) {
+  .tissue-sheet { width: 140px; margin-left: -70px; }
+  .ball-funnel { width: 104px; }
+}
+
+/* Soft smoke puffs instead of gray bars */
+.candle-smoke i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(105, 100, 94, 0.28), rgba(105, 100, 94, 0.08) 48%, transparent 72%);
+  filter: blur(2px);
+  animation: smokePuff 1.8s ease-out infinite;
+}
+
+.candle-smoke i:nth-child(2) {
+  left: 14px;
+  animation-delay: 0.25s;
+}
+
+.candle-smoke i:nth-child(3) {
+  left: 26px;
+  animation-delay: 0.5s;
+}
+
+@keyframes smokePuff {
+  0% { transform: translate(0, 8px) scale(0.6); opacity: 0; }
+  22% { opacity: 0.6; }
+  100% { transform: translate(-10px, -66px) scale(1.9); opacity: 0; }
+}

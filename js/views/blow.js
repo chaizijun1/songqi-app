@@ -37,15 +37,15 @@ export function mountBlow(view, ctx) {
     '<div class="blow-stage-head"><div><span class="kicker">吹气热身</span><h1 data-blow-title>' + MODES.paper.title + '</h1></div><div class="round-chip">' + icon('clock', 14) + '2 秒挑战</div></div>' +
     '<div class="blow-modes" role="tablist" aria-label="选择吹气玩具"><button class="blow-mode is-active" data-blow-mode="paper" role="tab" aria-selected="true">📄 纸条</button><button class="blow-mode" data-blow-mode="ball" role="tab" aria-selected="false">🏓 小球</button><button class="blow-mode" data-blow-mode="candle" role="tab" aria-selected="false">🕯️ 蜡烛</button></div>' +
     '<div class="blow-rig blow-rig-paper is-active" data-blow-rig="paper" style="--air:0">' +
-    '<div class="rig-string"></div><div class="rig-paper" data-blow-paper><span></span><span></span><span></span></div>' +
+    '<div class="tissue-bar"></div><i class="tissue-string left"></i><i class="tissue-string right"></i>' +
+    '<div class="tissue-sheet" data-blow-paper><i class="tissue-crease c1"></i><i class="tissue-crease c2"></i><i class="tissue-crease c3"></i><b class="tissue-curl"></b></div>' +
     '<div class="rig-wind">' + [1,2,3,4,5].map((n) => '<i style="--n:' + n + '"></i>').join('') + '</div>' +
-    '<div class="rig-base"><div class="rig-face">' + icon('wind', 34) + '</div></div>' +
     '</div>' +
     '<div class="blow-rig blow-rig-ball" data-blow-rig="ball" hidden>' +
-    '<div class="ball-tube"></div><div class="ball-funnel"></div><div class="ball" data-blow-ball></div><div class="ball-base"></div>' +
+    '<div class="ball-plate"></div><div class="ball-tube"><i></i><i></i></div><div class="ball-funnel"><b></b></div><div class="ball-shadow" data-blow-ball-shadow></div><div class="ball" data-blow-ball><i></i></div>' +
     '</div>' +
     '<div class="blow-rig blow-rig-candle" data-blow-rig="candle" hidden>' +
-    '<div class="candle-table"></div><div class="candle" data-blow-candle><div class="candle-flame" data-blow-flame><i></i></div><div class="candle-wick"></div><div class="candle-body"><span></span></div></div><div class="candle-smoke" data-blow-smoke hidden><i></i><i></i><i></i></div>' +
+    '<div class="candle-table"></div><div class="candle" data-blow-candle><div class="candle-flame" data-blow-flame><i data-blow-flame-shape></i></div><div class="candle-wick"></div><div class="candle-body"><span></span><b class="wax-drip"></b><b class="wax-drip second"></b></div></div><div class="candle-smoke" data-blow-smoke hidden><i></i><i></i><i></i></div>' +
     '</div>' +
     '<div class="blow-readout">' +
     '<div class="airflow-number"><span data-blow-value>0</span><small>气流</small></div>' +
@@ -76,6 +76,9 @@ export function mountBlow(view, ctx) {
     paper: view.querySelector('[data-blow-paper]'),
     ball: view.querySelector('[data-blow-ball]'),
     flame: view.querySelector('[data-blow-flame]'),
+    flameShape: view.querySelector('[data-blow-flame-shape]'),
+    candle: view.querySelector('[data-blow-candle]'),
+    ballShadow: view.querySelector('[data-blow-ball-shadow]'),
     smoke: view.querySelector('[data-blow-smoke]'),
     result: view.querySelector('[data-blow-result]'),
     rigs: Array.from(view.querySelectorAll('[data-blow-rig]')),
@@ -154,22 +157,26 @@ export function mountBlow(view, ctx) {
 
   function updateScene(now) {
     if (mode === 'paper') {
-      const angle = -14 + Math.pow(level, 0.72) * 58;
+      const angle = -4 + Math.pow(level, 0.7) * 68;
       els.paper.style.transform = 'rotate(' + angle.toFixed(1) + 'deg)';
       els.paper.classList.toggle('is-flutter', level > 0.16);
       return;
     }
     if (mode === 'ball') {
-      const lift = Math.pow(level, 0.8) * 156;
-      const jitter = level > 0.2 ? Math.sin(now / 55) * level * 5 : 0;
-      const drift = level > 0.2 ? Math.sin(now / 110) * level * 7 : 0;
-      els.ball.style.transform = 'translate(' + drift.toFixed(1) + 'px, ' + (-lift + jitter).toFixed(1) + 'px) rotate(' + (drift * 0.7).toFixed(1) + 'deg)';
+      const lift = Math.pow(level, 0.78) * 50;
+      const jitter = level > 0.2 ? Math.sin(now / 70) * level * 1.8 : 0;
+      const drift = level > 0.2 ? Math.sin(now / 125) * level * 2.8 : 0;
+      els.ball.style.transform = 'translate(' + drift.toFixed(1) + 'px, ' + (-lift + jitter).toFixed(1) + 'px) rotate(' + (drift * 0.35).toFixed(1) + 'deg)';
+      if (els.ballShadow) {
+        els.ballShadow.style.opacity = String(Math.max(0.08, 0.28 - level * 0.16));
+        els.ballShadow.style.transform = 'translateX(' + (drift * 0.6).toFixed(1) + 'px) scale(' + (1 - level * 0.22).toFixed(2) + ')';
+      }
       return;
     }
     if (mode === 'candle') {
       if (candleOut) return;
-      const stretch = 1 + level * 0.35;
-      els.flame.style.transform = 'translateX(' + (level * 9).toFixed(1) + 'px) skewX(' + (level * 22).toFixed(1) + 'deg) scaleX(' + stretch.toFixed(2) + ') scaleY(' + (1 - level * 0.12).toFixed(2) + ')';
+      const stretch = 1 + level * 0.12;
+      els.flameShape.style.transform = 'skewX(' + (level * 14).toFixed(1) + 'deg) scaleX(' + stretch.toFixed(2) + ') scaleY(' + (1 - level * 0.05).toFixed(2) + ')';
       if (level >= 0.55) {
         if (!candleHotSince) candleHotSince = now;
         if (now - candleHotSince > 450) extinguishCandle();
@@ -183,7 +190,7 @@ export function mountBlow(view, ctx) {
     candleOut = true;
     candleHotSince = 0;
     modeSuccess = true;
-    els.flame.hidden = true;
+    els.candle.classList.add('is-out');
     els.smoke.hidden = false;
     els.status.textContent = '蜡烛灭啦！这口气够稳。';
     successChime();
@@ -266,12 +273,13 @@ export function mountBlow(view, ctx) {
 
   function resetScene() {
     level = 0;
-    els.paper.style.transform = 'rotate(-14deg)';
+    els.paper.style.transform = 'rotate(-4deg)'
     els.paper.classList.remove('is-flutter');
     els.ball.style.transform = 'translate(0, 0) rotate(0deg)';
+    if (els.ballShadow) { els.ballShadow.style.opacity = '0.28'; els.ballShadow.style.transform = 'translateX(0) scale(1)'; }
     if (els.flame) {
-      els.flame.hidden = false;
-      els.flame.style.transform = '';
+      els.candle.classList.remove('is-out');
+      if (els.flameShape) els.flameShape.style.transform = '';
     }
     if (els.smoke) els.smoke.hidden = true;
   }
