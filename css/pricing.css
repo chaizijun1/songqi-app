@@ -296,3 +296,9 @@
     font-size: 1.25rem;
   }
 }
+
+.pricing-upgrade {
+  margin: -4px 0 12px;
+  color: var(--coral-deep);
+  font-size: 0.62rem;
+}

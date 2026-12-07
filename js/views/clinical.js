@@ -6,6 +6,14 @@ import { IS_FLAGSHIP } from '../edition.js';
 
 const TARGETS = ['p', 't', 'k', 'c', 'ch', 'q'];
 const LEVELS = ['音素', '音节', '词首', '短语', '句子', '对话'];
+const DRILLS = {
+  p: { syllables: 'pa · pi · pu', words: '泡泡 · 苹果 · 皮球', phrase: '我要吹泡泡。', cue: '双唇闭合，放开时把手背吹凉。' },
+  t: { syllables: 'ta · ti · tu', words: '兔子 · 糖 · 土豆', phrase: '兔子在跳。', cue: '舌尖抵上齿龈，突然放开送气。' },
+  k: { syllables: 'ka · ki · ku', words: '开门 · 口渴 · 苦瓜', phrase: '请开门。', cue: '舌根抬起，放开时送出一口气。' },
+  c: { syllables: 'ca · ci · cu', words: '菜 · 草 · 擦手', phrase: '菜在桌上。', cue: '先做 t+s 的慢速合并，保持摩擦。' },
+  ch: { syllables: 'cha · chi · chu', words: '吃饭 · 车 · 尺子', phrase: '我要吃饭。', cue: '舌尖后部抬起，放开时送气摩擦。' },
+  q: { syllables: 'qa · qi · qu', words: '七 · 气球 · 骑车', phrase: '气球飞了。', cue: '舌面抬起，气流从舌面挤出。' },
+};
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -38,14 +46,15 @@ export function mountClinical(view, ctx) {
     const probe = c.probes?.[probeTarget];
 
     view.innerHTML = '<section class="clinical-page">' +
-      '<header class="page-head clinical-head"><div><span class="kicker">' + icon('heart', 16) + ' 旗舰版 · 临床协作</span><h1>构音训练工作台</h1><p class="lede">把治疗师布置的家庭练习，做得更有反馈、更容易坚持。这里记录的是训练过程，不替代医学评估、诊断或治疗。</p></div><div class="clinical-actions"><a class="btn btn-ghost" href="#/practice/ear">听辨练习</a><button class="btn btn-primary" data-clinical-print>' + icon('printer', 17) + '打印报告</button></div></header>' +
+      '<header class="page-head clinical-head"><div><span class="kicker">' + icon('heart', 16) + ' 旗舰版 · 临床协作</span><h1>构音训练工作台</h1><p class="lede">把治疗师布置的家庭练习，做得更有反馈、更容易坚持。这里记录的是训练过程，不替代医学评估、诊断或治疗。</p></div><div class="clinical-actions"><a class="btn btn-ghost" href="#/practice/ear">听辨练习</a><button class="btn btn-ghost" data-clinical-export>导出个案</button><button class="btn btn-primary" data-clinical-print>' + icon('printer', 17) + '打印报告</button></div></header>' +
       '<div class="clinical-note">' + icon('info', 16) + ' 本工作台不采集或上传录音。个案信息、探测和记录只保存在这台设备的浏览器里。</div>' +
       '<div class="clinical-grid">' +
       '<section class="card clinical-card"><div class="card-topline"><span class="kicker">01 · 个案</span><span class="soft-chip">本机</span></div><h2>先记录，不急着下结论</h2><div class="clinical-fields"><label class="field"><span>称呼/缩写</span><input data-clinical-field="initials" maxlength="16" value="' + esc(c.profile?.initials) + '" placeholder="例如：小雨"></label><label class="field"><span>年龄</span><input data-clinical-field="age" maxlength="8" value="' + esc(c.profile?.age) + '" placeholder="例如：5 岁 3 个月"></label></div><div class="clinical-fields three"><label class="field"><span>听力</span><select data-intake="hearing">' + intakeOption(intake.hearing) + '</select></label><label class="field"><span>口腔结构</span><select data-intake="oral">' + intakeOption(intake.oral) + '</select></label><label class="field"><span>语言理解</span><select data-intake="language">' + intakeOption(intake.language) + '</select></label></div><div class="clinical-redflags"><span>需要先转介的情况</span>' + ['听力异常','腭裂/结构','舌系带','语言理解','其他'].map((label) => '<label><input type="checkbox" data-redflag="' + label + '" ' + ((intake.redFlags || []).includes(label) ? 'checked' : '') + '> ' + label + '</label>').join('') + '</div>' + (redFlag ? '<p class="clinical-alert">' + icon('info', 15) + ' 存在需要专业评估的情况。建议先完成听力、口腔结构或语言评估，再进入训练。</p>' : '<p class="tiny">如果听力、口腔结构或语言理解有问题，先转介专业评估，不要只用练习工具。</p>') + '</section>' +
 
       '<section class="card clinical-card"><div class="card-topline"><span class="kicker">02 · 目标</span><span class="soft-chip">一次 1–2 个</span></div><h2>先攻哪个音？</h2><p class="tiny">建议顺序：p → t → k → c → ch → q。先选孩子能模仿、日常影响最大的 1–2 个。</p><div class="clinical-targets">' + TARGETS.map((initial) => '<button class="clinical-target ' + (targets.includes(initial) ? 'is-active' : '') + '" data-clinical-target="' + initial + '"><b>' + initial + '</b><span>' + esc(targetLabel(initial)) + '</span></button>').join('') + '</div><p class="tiny">当前：' + (targets.length ? targets.map((x) => x + ' ' + targetLabel(x)).join(' / ') : '还没有选择目标音') + '</p></section>' +
 
-      '<section class="card clinical-card"><div class="card-topline"><span class="kicker">03 · 听辨门槛</span><span class="soft-chip">90% 再发音</span></div><h2>先听得出，再要求说</h2><p class="tiny">用最小对立对做指认。正确率达到 90% 再进入发音，避免“听不出却硬说”。</p><div class="clinical-inline"><input type="number" min="0" max="100" data-discrimination value="' + (c.discrimination ?? '') + '" placeholder="正确率 %"><button class="btn btn-small btn-primary" data-save-discrimination>保存</button><a class="text-link" href="#/practice/ear">去听辨 ' + icon('arrow', 15) + '</a></div>' + (c.discrimination !== null && c.discrimination !== undefined ? '<p class="clinical-result ' + (c.discrimination >= 90 ? 'good' : 'warn') + '">当前听辨：' + c.discrimination + '%' + (c.discrimination >= 90 ? '，可以进入发音。' : '，还没到 90%，先继续听。') + '</p>' : '') + '</section>' +
+      '<section class="card clinical-card clinical-drills"><div class="card-topline"><span class="kicker">训练卡</span><span class="soft-chip">音位诱导</span></div><h2>今天先练这几句</h2>' + (targets.length ? targets.map((initial) => { const d = DRILLS[initial] || DRILLS.p; return '<div class="clinical-drill"><b>' + initial + ' · ' + esc(targetLabel(initial)) + '</b><p><span>音节</span>' + d.syllables + '</p><p><span>词</span>' + d.words + '</p><p><span>句子</span>' + d.phrase + '</p><p class="cue">' + d.cue + '</p></div>'; }).join('') : '<p class="tiny">先在左侧选 1–2 个目标音，训练卡会按目标音生成。</p>') + '</section>' +
+'<section class="card clinical-card"><div class="card-topline"><span class="kicker">03 · 听辨门槛</span><span class="soft-chip">90% 再发音</span></div><h2>先听得出，再要求说</h2><p class="tiny">用最小对立对做指认。正确率达到 90% 再进入发音，避免“听不出却硬说”。</p><div class="clinical-inline"><input type="number" min="0" max="100" data-discrimination value="' + (c.discrimination ?? '') + '" placeholder="正确率 %"><button class="btn btn-small btn-primary" data-save-discrimination>保存</button><a class="text-link" href="#/practice/ear">去听辨 ' + icon('arrow', 15) + '</a></div>' + (c.discrimination !== null && c.discrimination !== undefined ? '<p class="clinical-result ' + (c.discrimination >= 90 ? 'good' : 'warn') + '">当前听辨：' + c.discrimination + '%' + (c.discrimination >= 90 ? '，可以进入发音。' : '，还没到 90%，先继续听。') + '</p>' : '') + '</section>' +
 
       '<section class="card clinical-card"><div class="card-topline"><span class="kicker">04 · 词表探测</span><span class="soft-chip">10 词/音</span></div><h2>家庭词表探测</h2><p class="tiny">这是训练用的小样本探测，不是标准化诊断。每次只测一个目标音，记录“对/错”。</p><div class="clinical-probe-head"><select data-probe-target>' + TARGETS.map((initial) => '<option value="' + initial + '" ' + (initial === probeTarget ? 'selected' : '') + '>' + initial + ' · ' + targetLabel(initial) + '</option>').join('') + '</select><span>' + (probe ? '上次：' + probe.correct + '/' + probe.total + '（' + probe.accuracy + '%）' : '还没有记录') + '</span></div><div class="clinical-probe-list">' + (probeWords.length ? probeWords.map((word) => '<div class="clinical-probe-row" data-probe-row="' + word.id + '"><span><b>' + esc(word.word) + '</b><small>' + esc(word.pinyin || '') + '</small></span><div><button data-probe-mark="correct" data-word="' + word.id + '">对</button><button data-probe-mark="wrong" data-word="' + word.id + '">错</button></div></div>').join('') : '<p class="tiny">这个音暂时没有词表数据。</p>') + '</div><button class="btn btn-small btn-primary" data-save-probe>保存探测结果</button></section>' +
 
@@ -131,6 +140,15 @@ export function mountClinical(view, ctx) {
       store.addClinicalSession({ target: form.get('target'), level: form.get('level'), accuracy: accuracy === '' ? null : Number(accuracy), note: form.get('note') || '', date: form.get('date') });
       toast('训练记录已添加');
       render();
+    });
+    view.querySelector('[data-clinical-export]')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(store.state.clinical, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '风声小站-临床个案-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast('个案已导出');
     });
     view.querySelector('[data-clinical-print]')?.addEventListener('click', () => window.print());
   }

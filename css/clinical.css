@@ -281,3 +281,50 @@
   .clinical-grid { display: block; }
   .clinical-report { border: 0; box-shadow: none; }
 }
+
+.clinical-drills {
+  grid-column: 1 / -1;
+}
+
+.clinical-drill {
+  padding: 10px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.clinical-drill:first-of-type {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.clinical-drill > b {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+}
+
+.clinical-drill p {
+  display: flex;
+  gap: 8px;
+  margin: 5px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+
+.clinical-drill p span {
+  flex: 0 0 34px;
+  color: var(--ink-faint);
+  font-size: 0.6rem;
+}
+
+.clinical-drill p.cue {
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 0.64rem;
+}
+
+@media (max-width: 760px) {
+  .clinical-drills { grid-column: auto; }
+}
