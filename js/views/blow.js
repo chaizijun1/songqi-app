@@ -158,7 +158,8 @@ export function mountBlow(view, ctx) {
   function updateScene(now) {
     if (mode === 'paper') {
       const angle = -4 + Math.pow(level, 0.7) * 68;
-      els.paper.style.transform = 'rotate(' + angle.toFixed(1) + 'deg)';
+      const skew = angle * 0.55;
+      els.paper.style.transform = 'skewX(' + skew.toFixed(1) + 'deg) scaleY(' + (1 - level * 0.08).toFixed(2) + ')';
       els.paper.classList.toggle('is-flutter', level > 0.16);
       return;
     }

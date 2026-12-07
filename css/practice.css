@@ -1414,7 +1414,7 @@
 .ball-funnel {
   position: absolute;
   left: 50%;
-  bottom: 148px;
+  bottom: 105px;
   width: 118px;
   height: 58px;
   transform: translateX(-50%);
@@ -1448,7 +1448,7 @@
 .ball-shadow {
   position: absolute;
   left: 50%;
-  bottom: 191px;
+  bottom: 156px;
   width: 52px;
   height: 12px;
   margin-left: -26px;
@@ -1462,7 +1462,7 @@
 .ball {
   position: absolute;
   left: 50%;
-  bottom: 200px;
+  bottom: 135px;
   width: 46px;
   height: 46px;
   margin-left: -23px;
@@ -1630,11 +1630,11 @@
 
 /* Soft smoke puffs instead of gray bars */
 .candle-smoke i {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(105, 100, 94, 0.28), rgba(105, 100, 94, 0.08) 48%, transparent 72%);
-  filter: blur(2px);
+  background: radial-gradient(circle, rgba(105, 100, 94, 0.38), rgba(105, 100, 94, 0.12) 46%, transparent 72%);
+  filter: blur(1.8px);
   animation: smokePuff 1.8s ease-out infinite;
 }
 
@@ -1649,7 +1649,7 @@
 }
 
 @keyframes smokePuff {
-  0% { transform: translate(0, 8px) scale(0.6); opacity: 0; }
-  22% { opacity: 0.6; }
-  100% { transform: translate(-10px, -66px) scale(1.9); opacity: 0; }
+  0% { transform: translate(0, 8px) scale(0.55); opacity: 0; }
+  20% { opacity: 0.75; }
+  100% { transform: translate(-14px, -82px) scale(2.2); opacity: 0; }
 }
