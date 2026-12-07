@@ -23,11 +23,11 @@ export function mountHome(view) {
   view.innerHTML = '<section class="hero" data-page-title="孩子发音不准？p/b、t/d、g/k 送气音测评与练习｜风声小站">' +
     '<div class="hero-copy">' +
     '<span class="eyebrow"><span class="eyebrow-dot"></span>' + eyebrow + '</span>' +
-    '<h1>孩子说话，<br><span class="headline-mark">总是差一口气？</span></h1>' +
-    '<p class="lede">如果他把“兔子”说成“肚子”，把“开门”说成“该门”，先别急着让他大声。很多字不是不会读，是嘴巴放开时没有把气送出来。</p>' +
+    '<h1>孩子发音不清，<br><span class="headline-mark">往往差在这一口气。</span></h1>' +
+    '<p class="lede">孩子把“兔子”说成“肚子”，把“开门”说成“该门”，常与送气不足有关。先判断气流，再选择练习组。</p>' +
     '<div class="hero-actions">' +
-    '<a class="btn btn-primary btn-large" href="#/assess">' + icon('mic', 21) + '测一测，哪组最弱</a>' +
-    '<a class="btn btn-ghost btn-large" href="#/practice/blow">' + icon('wind', 21) + '先玩吹气</a>' +
+    '<a class="btn btn-primary btn-large" href="#/assess">' + icon('mic', 21) + '先做 2–3 分钟测评</a>' +
+    '<a class="btn btn-ghost btn-large" href="#/practice/blow">' + icon('wind', 21) + '先做吹气热身</a>' +
     '</div>' +
     '<ul class="trust-list"><li>' + icon('lock', 15) + '本地分析，不上传</li><li>' + icon('clock', 15) + '12 个音，约 2–3 分钟</li><li>' + icon('ear', 15) + '听得见的进步</li></ul>' +
     '</div>' +
@@ -45,7 +45,7 @@ export function mountHome(view) {
     '<div class="mini-stat"><span class="mini-icon teal">' + icon('wave', 20) + '</span><div><strong>' + (counts.assessmentCount || 0) + ' 次</strong><small>完成测评</small></div></div>' +
     '<div class="mini-quote">“' + quote + '”</div>' +
     '</section>' +
-    (IS_PAID ? '' : '<section class="pro-cta"><div><span class="kicker">免费体验版</span><h2>完整题库，在专业版里。</h2><p>600 个词、90 对练习，还有无限闯关。买一次，2 台设备能用。</p></div><a class="btn btn-primary" href="' + PRO_URL + '">看看专业版 ' + icon('arrow', 17) + '</a></section>') +
+    (IS_PAID ? '' : '<section class="pro-cta"><div><span class="kicker">免费体验版</span><h2>完整题库与无限闯关见专业版。</h2><p>专业版包含 600 个词、90 对练习和无限闯关，一次购买支持 2 台设备。</p></div><a class="btn btn-primary" href="' + PRO_URL + '">了解专业版 ' + icon('arrow', 17) + '</a></section>') +
     '<section class="symptom-strip"><div class="symptom-head"><strong>家长常这样描述，不一定用“送气音”</strong><span>点一个最像的，直接去听差别</span></div><div class="symptom-chips"><a href="#/practice/pair?focus=t"><b>兔子→肚子</b> t/d</a><a href="#/practice/pair?focus=p"><b>苹果→饼果</b> p/b</a><a href="#/practice/pair?focus=k"><b>开门→该门</b> k/g</a><a href="#/practice/pair?focus=ch"><b>吃饭→知饭</b> ch/zh</a><a href="#/practice/pair?focus=q"><b>七→机</b> q/j</a><a href="#/practice/pair?focus=c"><b>菜→在</b> c/z</a></div></section>' +
     '</section>' +
     (summary ? renderProgressBanner(summary, latest) : renderFirstBanner()) +
