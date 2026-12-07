@@ -2,4 +2,10 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://chaizijun1.github.io/songqi-app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://chaizijun1.github.io/songqi-app/guide.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://chaizijun1.github.io/songqi-app/guide/tu-zi-du-zi.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://chaizijun1.github.io/songqi-app/guide/ping-guo-bing-guo.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://chaizijun1.github.io/songqi-app/guide/kai-men-gai-men.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://chaizijun1.github.io/songqi-app/guide/chi-fan-zhi-fan.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://chaizijun1.github.io/songqi-app/guide/qi-ji.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://chaizijun1.github.io/songqi-app/guide/cai-zai.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>
