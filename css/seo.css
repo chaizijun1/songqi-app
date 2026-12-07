@@ -1,4 +1,8 @@
 /* Parent-language SEO fallback and guide */
+.js .seo-fallback {
+  display: none !important;
+}
+
 .seo-fallback {
   padding: clamp(30px, 7vw, 80px) 16px;
   background: var(--paper);
