@@ -51,7 +51,7 @@ function shell() {
     '<div class="header-tools">' +
     '<span class="star-counter" data-point-counter title="练习和进步积分">' + icon('award', 17) + '<strong>0</strong><em>积分</em></span>' +
     '<a class="icon-button" href="#/settings" aria-label="设置" title="设置">' + icon('settings', 21) + '</a>' +
-    (IS_PAID ? '<a class="pro-link" data-switch-free href="/" title="切换到免费版">免费版</a>' : '<a class="btn btn-small btn-primary pro-link" href="' + PRO_URL + '" title="解锁完整题库">专业版 Pro</a>') +
+    (IS_PAID ? '<a class="pro-link" data-switch-free href="/" title="切换到免费版">免费版</a>' : '<a class="btn btn-small btn-primary pro-link" href="' + PRO_URL + '" title="了解专业版">专业版</a>') +
     '</div>' +
     '</header>' +
     '<main id="view" class="view" tabindex="-1"></main>' +
