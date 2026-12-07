@@ -24,7 +24,7 @@ const defaultState = () => ({
   assessmentPenaltyDays: {},
   challengeAwards: {},
   blowDaily: { day: '', count: 0 },
-  clinical: { activeCaseId: '', cases: [], profile: { initials: '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, sessions: [], notes: '' },
+  clinical: { activeCaseId: '', cases: [], profile: { initials: '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, screening: null, sessions: [], notes: '' },
   effectivePractice: { count: 0, day: '', dayCount: 0 },
   stars: 0,
   updatedAt: null,
@@ -95,21 +95,22 @@ export const store = {
       if (!s[key] || typeof s[key] !== 'object' || Array.isArray(s[key])) s[key] = {};
     }
     if (!s.blowDaily || typeof s.blowDaily !== 'object') s.blowDaily = { day: '', count: 0 };
-    if (!s.clinical || typeof s.clinical !== 'object') s.clinical = { profile: { initials: '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, sessions: [], notes: '' };
+    if (!s.clinical || typeof s.clinical !== 'object') s.clinical = { profile: { initials: '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, screening: null, sessions: [], notes: '' };
     s.clinical.profile = s.clinical.profile && typeof s.clinical.profile === 'object' ? s.clinical.profile : { initials: '', age: '' };
     s.clinical.intake = s.clinical.intake && typeof s.clinical.intake === 'object' ? s.clinical.intake : { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] };
     s.clinical.targets = Array.isArray(s.clinical.targets) ? s.clinical.targets.filter((x) => ['p','t','k','c','ch','q'].includes(x)).slice(0, 2) : [];
     s.clinical.probes = s.clinical.probes && typeof s.clinical.probes === 'object' ? s.clinical.probes : {};
+    s.clinical.screening = s.clinical.screening && typeof s.clinical.screening === 'object' ? s.clinical.screening : null;
     s.clinical.sessions = Array.isArray(s.clinical.sessions) ? s.clinical.sessions : [];
     if (!Array.isArray(s.clinical.cases)) s.clinical.cases = [];
     if (!s.clinical.cases.length) {
-      s.clinical.cases = [{ id: 'case_' + Date.now(), name: s.clinical.profile?.initials || '个案 1', profile: s.clinical.profile, intake: s.clinical.intake, targets: s.clinical.targets, discrimination: s.clinical.discrimination, probes: s.clinical.probes, sessions: s.clinical.sessions, notes: s.clinical.notes || '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }];
+      s.clinical.cases = [{ id: 'case_' + Date.now(), name: s.clinical.profile?.initials || '个案 1', profile: s.clinical.profile, intake: s.clinical.intake, targets: s.clinical.targets, discrimination: s.clinical.discrimination, probes: s.clinical.probes, screening: s.clinical.screening, sessions: s.clinical.sessions, notes: s.clinical.notes || '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }];
       s.clinical.activeCaseId = s.clinical.cases[0].id;
     }
     if (!s.clinical.cases.some((item) => item.id === s.clinical.activeCaseId)) s.clinical.activeCaseId = s.clinical.cases[0].id;
     const activeCase = s.clinical.cases.find((item) => item.id === s.clinical.activeCaseId);
     if (activeCase) {
-      for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'sessions', 'notes']) {
+      for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'screening', 'sessions', 'notes']) {
         if (activeCase[key] !== undefined) s.clinical[key] = activeCase[key];
       }
     }
@@ -454,6 +455,7 @@ export const store = {
       targets: clinical.targets,
       discrimination: clinical.discrimination,
       probes: clinical.probes,
+      screening: clinical.screening,
       sessions: clinical.sessions,
       notes: clinical.notes,
       name: clinical.profile?.initials || clinical.cases[index].name || '未命名个案',
@@ -509,7 +511,7 @@ export const store = {
     if (!target) return null;
     this.syncClinicalCase();
     clinical.activeCaseId = target.id;
-    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'sessions', 'notes']) {
+    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'screening', 'sessions', 'notes']) {
       if (target[key] !== undefined) clinical[key] = target[key];
     }
     this.save();
@@ -521,10 +523,10 @@ export const store = {
     if (!Array.isArray(clinical.cases) || clinical.cases.length >= 5) return null;
     this.syncClinicalCase();
     const id = 'case_' + Date.now();
-    const item = { id, name: name || '个案 ' + (clinical.cases.length + 1), profile: { initials: name || '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, sessions: [], notes: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    const item = { id, name: name || '个案 ' + (clinical.cases.length + 1), profile: { initials: name || '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, screening: null, sessions: [], notes: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     clinical.cases.push(item);
     clinical.activeCaseId = id;
-    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'sessions', 'notes']) clinical[key] = item[key];
+    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'screening', 'sessions', 'notes']) clinical[key] = item[key];
     this.save();
     return item;
   },
@@ -537,7 +539,7 @@ export const store = {
     clinical.cases.splice(index, 1);
     clinical.activeCaseId = clinical.cases[0].id;
     const target = clinical.cases[0];
-    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'sessions', 'notes']) clinical[key] = target[key];
+    for (const key of ['profile', 'intake', 'targets', 'discrimination', 'probes', 'screening', 'sessions', 'notes']) clinical[key] = target[key];
     this.save();
     return true;
   },

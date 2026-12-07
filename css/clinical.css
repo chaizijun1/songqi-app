@@ -389,3 +389,115 @@
   background: var(--sun-soft);
   color: var(--sun-deep);
 }
+
+.clinical-screening {
+  grid-column: 1 / -1;
+}
+
+.screening-progress,
+.screening-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.screening-progress {
+  grid-template-columns: 1fr auto;
+  color: var(--ink-soft);
+  font-size: 0.65rem;
+}
+
+.screening-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(20,50,58,0.08);
+}
+
+.screening-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--teal);
+  transition: width 0.2s ease;
+}
+
+.screening-word {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 16px 0 10px;
+}
+
+.screening-word b {
+  color: var(--ink);
+  font-family: "Songti SC", serif;
+  font-size: 2rem;
+}
+
+.screening-word small {
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+}
+
+.screening-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.screening-buttons button {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 0.64rem;
+  cursor: pointer;
+}
+
+.screening-buttons button:first-child {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.screening-summary > div {
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: rgba(20,50,58,0.035);
+}
+
+.screening-summary b {
+  display: block;
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+
+.screening-summary span {
+  color: var(--ink-faint);
+  font-size: 0.56rem;
+}
+
+.screening-errors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.screening-errors span {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--coral-soft);
+  color: var(--coral-deep);
+  font-size: 0.58rem;
+}
+
+@media (max-width: 760px) {
+  .clinical-screening { grid-column: auto; }
+  .screening-summary { grid-template-columns: 1fr; }
+}

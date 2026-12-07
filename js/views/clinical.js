@@ -30,6 +30,9 @@ export function mountClinical(view, ctx) {
 
   let probeTarget = current().targets[0] || 'p';
   let probeMarks = {};
+  let screeningWords = [];
+  let screeningIndex = 0;
+  let screeningResults = [];
 
   function save(patch) {
     if (demo) {
@@ -42,6 +45,68 @@ export function mountClinical(view, ctx) {
 
   function targetLabel(initial) {
     return SOUNDS[initial]?.label || initial;
+  }
+
+  function buildScreeningWords() {
+    const list = [];
+    TARGETS.forEach((initial) => {
+      list.push(...WORDS.filter((word) => word.initial === initial).slice(0, 8));
+    });
+    ['b', 'd'].forEach((initial) => {
+      const word = WORDS.find((item) => item.initial === initial);
+      if (word) list.push(word);
+    });
+    return list.slice(0, 50);
+  }
+
+  function startScreening() {
+    screeningWords = buildScreeningWords();
+    screeningIndex = 0;
+    screeningResults = [];
+    render();
+  }
+
+  function markScreening(type) {
+    const word = screeningWords[screeningIndex];
+    if (!word) return;
+    screeningResults[screeningIndex] = { wordId: word.id, result: type === 'correct' ? 'correct' : 'error', errorType: type === 'correct' ? '' : type };
+    if (screeningIndex + 1 >= screeningWords.length) {
+      finishScreening();
+    } else {
+      screeningIndex += 1;
+      render();
+    }
+  }
+
+  function finishScreening() {
+    const items = screeningWords.map((word, index) => ({ wordId: word.id, word: word.word, initial: word.initial, ...(screeningResults[index] || { result: 'error', errorType: 'omission' }) }));
+    const correct = items.filter((item) => item.result === 'correct').length;
+    const errors = { substitution: 0, omission: 0, distortion: 0, addition: 0 };
+    items.forEach((item) => { if (item.errorType && errors[item.errorType] !== undefined) errors[item.errorType] += 1; });
+    const run = { id: 'scr_' + Date.now(), date: new Date().toISOString().slice(0, 10), total: items.length, correct, accuracy: Math.round((correct / items.length) * 100), errors, items };
+    const screening = current().screening || {};
+    screening.baseline = screening.baseline || run;
+    screening.latest = run;
+    screening.history = [...(screening.history || []), run].slice(-6);
+    save({ screening });
+    screeningWords = [];
+    screeningIndex = 0;
+    screeningResults = [];
+    toast('50 词筛查已保存');
+    render();
+  }
+
+  function screeningCard(c) {
+    const screening = c.screening || {};
+    const baseline = screening.baseline;
+    const latest = screening.latest;
+    if (screeningWords.length) {
+      const word = screeningWords[screeningIndex];
+      const pct = Math.round((screeningIndex / screeningWords.length) * 100);
+      return '<section class="card clinical-card clinical-screening"><div class="card-topline"><span class="kicker">05 · 50 词筛查</span><span class="soft-chip">进行中</span></div><h2>目标音 50 词筛查</h2><div class="screening-progress"><span>第 ' + (screeningIndex + 1) + ' / ' + screeningWords.length + ' 词</span><span>' + pct + '%</span></div><div class="screening-bar"><i style="width:' + pct + '%"></i></div><div class="screening-word"><b>' + esc(word.word) + '</b><small>' + esc(word.pinyin || '') + ' · ' + word.initial + '</small></div><div class="screening-buttons"><button data-screen-mark="correct">正确</button><button data-screen-mark="substitution">替代</button><button data-screen-mark="omission">遗漏</button><button data-screen-mark="distortion">歪曲</button><button data-screen-mark="addition">添加</button></div><p class="tiny">替代：说成另一个音；遗漏：没读；歪曲：音不对；添加：多音。按你听到的选。</p><button class="text-link" data-screen-abort>退出本次筛查</button></section>';
+    }
+    const delta = baseline && latest ? latest.accuracy - baseline.accuracy : null;
+    return '<section class="card clinical-card clinical-screening"><div class="card-topline"><span class="kicker">05 · 50 词筛查</span><span class="soft-chip">家庭筛查</span></div><h2>目标音 50 词筛查</h2><p class="tiny">6 个目标音各 8 词，加 2 个对照词；共 50 词。它是家庭筛查，不是标准化诊断。</p>' + (latest ? '<div class="screening-summary"><div><b>' + latest.accuracy + '%</b><span>最近一次 · ' + latest.date + '</span></div><div><b>' + latest.correct + '/' + latest.total + '</b><span>正确词数</span></div><div><b>' + (delta === null ? '—' : (delta >= 0 ? '+' : '') + delta) + '</b><span>相对基线</span></div></div><div class="screening-errors">' + ['substitution','omission','distortion','addition'].map((key) => '<span>' + ({substitution:'替代',omission:'遗漏',distortion:'歪曲',addition:'添加'}[key]) + ' ' + (latest.errors?.[key] || 0) + '</span>').join('') + '</div>' : '<p class="tiny">还没有筛查记录。第一次完成后会作为基线，之后可复测比较。</p>') + '<button class="btn btn-small btn-primary" data-start-screening>' + (latest ? '再做一次复测' : '开始 50 词筛查') + '</button></section>';
   }
 
   function render() {
@@ -67,11 +132,12 @@ export function mountClinical(view, ctx) {
 
       '<section class="card clinical-card"><div class="card-topline"><span class="kicker">04 · 词表探测</span><span class="soft-chip">10 词/音</span></div><h2>家庭词表探测</h2><p class="tiny">这是训练用的小样本探测，不是标准化诊断。每次只测一个目标音，记录“对/错”。</p><div class="clinical-probe-head"><select data-probe-target>' + TARGETS.map((initial) => '<option value="' + initial + '" ' + (initial === probeTarget ? 'selected' : '') + '>' + initial + ' · ' + targetLabel(initial) + '</option>').join('') + '</select><span>' + (probe ? '上次：' + probe.correct + '/' + probe.total + '（' + probe.accuracy + '%）' + (probe.source === 'auto' ? ' · 自动估算' : '') : '还没有记录') + '</span></div><div class="clinical-probe-list">' + (probeWords.length ? probeWords.map((word) => '<div class="clinical-probe-row" data-probe-row="' + word.id + '"><span><b>' + esc(word.word) + '</b><small>' + esc(word.pinyin || '') + '</small></span><div><button data-probe-mark="correct" data-word="' + word.id + '">对</button><button data-probe-mark="wrong" data-word="' + word.id + '">错</button></div></div>').join('') : '<p class="tiny">这个音暂时没有词表数据。</p>') + '</div><button class="btn btn-small btn-primary" data-save-probe>保存探测结果</button></section>' +
 
-      '<section class="card clinical-card"><div class="card-topline"><span class="kicker">05 · 8 周计划</span><span class="soft-chip">家庭练习</span></div><h2>把目标拆成 8 周</h2><div class="clinical-plan">' + planRows(targets) + '</div><p class="tiny">每天 2–3 次，每次 5–10 分钟；先听辨，再发音，再游戏。每 4 周复评一次。</p></section>' +
+      screeningCard(c) +
+      '<section class="card clinical-card"><div class="card-topline"><span class="kicker">06 · 8 周计划</span><span class="soft-chip">家庭练习</span></div><h2>把目标拆成 8 周</h2><div class="clinical-plan">' + planRows(targets) + '</div><p class="tiny">每天 2–3 次，每次 5–10 分钟；先听辨，再发音，再游戏。每 4 周复评一次。</p></section>' +
 
-      '<section class="card clinical-card"><div class="card-topline"><span class="kicker">06 · 训练记录</span><span class="soft-chip">复诊用</span></div><h2>这次练了什么</h2><p class="tiny">练习会自动汇总到这里；自动记录可点“修改”，改成手动值。</p><form class="clinical-session-form" data-session-form><label class="field"><span>日期</span><input type="date" name="date" value="' + new Date().toISOString().slice(0, 10) + '"></label><label class="field"><span>目标音</span><select name="target">' + TARGETS.map((initial) => '<option value="' + initial + '">' + initial + '</option>').join('') + '</select></label><label class="field"><span>层级</span><select name="level">' + LEVELS.map((level) => '<option>' + level + '</option>').join('') + '</select></label><label class="field"><span>正确率 %</span><input type="number" name="accuracy" min="0" max="100" value=""></label><label class="field wide"><span>备注</span><input name="note" maxlength="120" placeholder="例如：pa/ta 稳定，句子还差一点"></label><button class="btn btn-small btn-primary" type="submit">添加记录</button></form><div class="clinical-session-list">' + (c.sessions.length ? c.sessions.slice(0, 8).map((session) => '<div class="clinical-session"><span><b>' + esc(session.date) + '</b> · ' + esc(session.target) + ' · ' + esc(session.level) + ' <em class="clinical-source ' + (session.source === 'auto' ? 'auto' : '') + '">' + (session.source === 'auto' ? '自动估算' : '手动') + '</em></span><span>' + (session.accuracy !== '' && session.accuracy !== null && session.accuracy !== undefined ? session.accuracy + '%' : '—') + '</span><small>' + esc(session.note || '') + ' <button class="text-link" data-edit-session="' + session.id + '">修改</button></small></div>').join('') : '<p class="tiny">还没有训练记录。</p>') + '</div></section>' +
+      '<section class="card clinical-card"><div class="card-topline"><span class="kicker">07 · 训练记录</span><span class="soft-chip">复诊用</span></div><h2>这次练了什么</h2><p class="tiny">练习会自动汇总到这里；自动记录可点“修改”，改成手动值。</p><form class="clinical-session-form" data-session-form><label class="field"><span>日期</span><input type="date" name="date" value="' + new Date().toISOString().slice(0, 10) + '"></label><label class="field"><span>目标音</span><select name="target">' + TARGETS.map((initial) => '<option value="' + initial + '">' + initial + '</option>').join('') + '</select></label><label class="field"><span>层级</span><select name="level">' + LEVELS.map((level) => '<option>' + level + '</option>').join('') + '</select></label><label class="field"><span>正确率 %</span><input type="number" name="accuracy" min="0" max="100" value=""></label><label class="field wide"><span>备注</span><input name="note" maxlength="120" placeholder="例如：pa/ta 稳定，句子还差一点"></label><button class="btn btn-small btn-primary" type="submit">添加记录</button></form><div class="clinical-session-list">' + (c.sessions.length ? c.sessions.slice(0, 8).map((session) => '<div class="clinical-session"><span><b>' + esc(session.date) + '</b> · ' + esc(session.target) + ' · ' + esc(session.level) + ' <em class="clinical-source ' + (session.source === 'auto' ? 'auto' : '') + '">' + (session.source === 'auto' ? '自动估算' : '手动') + '</em></span><span>' + (session.accuracy !== '' && session.accuracy !== null && session.accuracy !== undefined ? session.accuracy + '%' : '—') + '</span><small>' + esc(session.note || '') + ' <button class="text-link" data-edit-session="' + session.id + '">修改</button></small></div>').join('') : '<p class="tiny">还没有训练记录。</p>') + '</div></section>' +
 
-      '<section class="card clinical-card clinical-report"><div class="card-topline"><span class="kicker">07 · 复评摘要</span><span class="soft-chip">可打印</span></div><h2>带给治疗师的一页</h2><p><b>个案：</b>' + esc(c.profile?.initials || '未填写') + ' · ' + esc(c.profile?.age || '年龄未填') + '</p><p><b>目标：</b>' + (targets.length ? targets.map((x) => x + ' ' + targetLabel(x)).join(' / ') : '未选择') + '</p><p><b>听辨：</b>' + (c.discrimination !== null && c.discrimination !== undefined ? c.discrimination + '%' : '未记录') + '</p><p><b>探测：</b>' + (Object.keys(c.probes || {}).length ? Object.entries(c.probes).map(([k, v]) => k + ' ' + v.correct + '/' + v.total).join('；') : '未记录') + '</p><p><b>最近记录：</b>' + (c.sessions[0] ? c.sessions[0].date + ' · ' + c.sessions[0].target + ' · ' + c.sessions[0].level + ' · ' + (c.sessions[0].accuracy ?? '—') + '%' : '未记录') + '</p><p class="tiny">本页是家庭训练记录，不是诊断报告，也不能替代言语治疗师评估。</p></section>' +
+      '<section class="card clinical-card clinical-report"><div class="card-topline"><span class="kicker">08 · 复评摘要</span><span class="soft-chip">可打印</span></div><h2>带给治疗师的一页</h2><p><b>个案：</b>' + esc(c.profile?.initials || '未填写') + ' · ' + esc(c.profile?.age || '年龄未填') + '</p><p><b>目标：</b>' + (targets.length ? targets.map((x) => x + ' ' + targetLabel(x)).join(' / ') : '未选择') + '</p><p><b>听辨：</b>' + (c.discrimination !== null && c.discrimination !== undefined ? c.discrimination + '%' : '未记录') + '</p><p><b>筛查：</b>' + (c.screening?.latest ? c.screening.latest.correct + '/' + c.screening.latest.total + '（' + c.screening.latest.accuracy + '%）' + (c.screening.baseline ? '，基线 ' + c.screening.baseline.accuracy + '%' : '') : '未记录') + '</p><p><b>探测：</b>' + (Object.keys(c.probes || {}).length ? Object.entries(c.probes).map(([k, v]) => k + ' ' + v.correct + '/' + v.total).join('；') : '未记录') + '</p><p><b>最近记录：</b>' + (c.sessions[0] ? c.sessions[0].date + ' · ' + c.sessions[0].target + ' · ' + c.sessions[0].level + ' · ' + (c.sessions[0].accuracy ?? '—') + '%' : '未记录') + '</p><p class="tiny">本页是家庭训练记录，不是诊断报告，也不能替代言语治疗师评估。</p></section>' +
       '</div></section>';
 
     bind();
@@ -192,6 +258,9 @@ export function mountClinical(view, ctx) {
       render();
     }));
 
+    view.querySelector('[data-start-screening]')?.addEventListener('click', startScreening);
+    view.querySelectorAll('[data-screen-mark]').forEach((button) => button.addEventListener('click', () => markScreening(button.dataset.screenMark)));
+    view.querySelector('[data-screen-abort]')?.addEventListener('click', () => { screeningWords = []; screeningIndex = 0; screeningResults = []; render(); });
     view.querySelector('[data-clinical-print]')?.addEventListener('click', () => window.print());
   }
 
