@@ -752,7 +752,7 @@ export function wordsFor(initial) {
 }
 
 export const BLOW_LEVELS = [
-  { id: 'paper', title: '吹动纸条', target: 1.8, prompt: '把纸条吹得飘起来，坚持 3 秒。', icon: '🍃' },
+  { id: 'paper', title: '吹动纸条', target: 1.8, prompt: '把纸条吹得飘起来，坚持 2 秒。', icon: '🍃' },
   { id: 'candle', title: '吹蜡烛', target: 2.4, prompt: '像吹生日蜡烛，一口气吹 4 秒。', icon: '🕯️' },
   { id: 'boat', title: '小帆船', target: 3.0, prompt: '用稳稳的气流，把小船吹到对岸。', icon: '⛵' },
 ];

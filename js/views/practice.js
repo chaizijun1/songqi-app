@@ -30,7 +30,7 @@ export function mountPractice(view) {
     '</section>' +
 
     '<section class="practice-grid">' +
-    practiceCard('blow', '吹气热身', '让纸条飞起来', '用 3 秒稳稳的气流，把纸条吹起来。气流是送气音的地基。', '#/practice/blow', 'wind', 'sun', '1 分钟', ['气流', '热身']) +
+    practiceCard('blow', '吹气热身', '让纸条飞起来', '用 2 秒稳稳的气流，把纸条吹起来。气流是送气音的地基。', '#/practice/blow', 'wind', 'sun', '1 分钟', ['气流', '热身']) +
     practiceCard('pair', '对比实验室', '听出那一口气', '八 / 趴、狗 / 口……先听，再录，看看自己两个音差多少。', '#/practice/pair?focus=' + focus, 'wave', 'teal', '三档 · 自选 1–90 组', ['对比', '核心']) +
     practiceCard('words', '词语闯关', '把气带进词语里', '从“苹果”到“气球”，一次读一个词。系统会用你的基线来评分。', '#/practice/words?focus=' + focus, 'book', 'coral', '三档 · 自选 4–20 词', ['词语', '迁移']) +
     practiceCard('ear', '听辨小游戏', '耳朵先过关', '听一个音，选出是 b 还是 p。先听得出，才更容易说得对。', '#/practice/ear', 'ear', 'violet', '2 分钟', ['听辨', '游戏']) +

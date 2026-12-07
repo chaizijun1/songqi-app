@@ -25,7 +25,7 @@ export function mountBlow(view, ctx) {
     '<div class="page-topbar"><a class="back-link" href="#/practice">' + icon('back', 18) + '练习场</a><span class="soft-chip">' + icon('lock', 13) + ' 不录人声，只听气流</span></div>' +
     '<div class="blow-layout">' +
     '<div class="blow-stage card">' +
-    '<div class="blow-stage-head"><div><span class="kicker">吹气热身</span><h1>让纸条飞起来</h1></div><div class="round-chip">' + icon('clock', 14) + '4 秒挑战</div></div>' +
+    '<div class="blow-stage-head"><div><span class="kicker">吹气热身</span><h1>让纸条飞起来</h1></div><div class="round-chip">' + icon('clock', 14) + '2 秒挑战</div></div>' +
     '<div class="blow-rig" data-blow-rig style="--air:0">' +
     '<div class="rig-string"></div><div class="rig-paper" data-blow-paper><span></span><span></span><span></span></div>' +
     '<div class="rig-wind">' + [1,2,3,4,5].map((n) => '<i style="--n:' + n + '"></i>').join('') + '</div>' +
@@ -34,7 +34,7 @@ export function mountBlow(view, ctx) {
     '<div class="blow-readout">' +
     '<div class="airflow-number"><span data-blow-value>0</span><small>气流</small></div>' +
     '<div class="airflow-gauge big"><span data-blow-gauge style="width:0%"></span><i class="target-mark" style="left:35%"></i></div>' +
-    '<div class="blow-meta"><span data-blow-status>准备好就开始</span><span data-blow-hold>0.0 / 3.0 秒</span></div>' +
+    '<div class="blow-meta"><span data-blow-status>准备好就开始</span><span data-blow-hold>0.0 / 2.0 秒</span></div>' +
     '</div>' +
     '<div class="blow-actions"><button class="btn btn-primary btn-large" data-blow-start>' + icon('wind', 21) + '开始吹气</button><button class="btn btn-ghost" data-blow-stop hidden>' + icon('stop', 18) + '停止</button></div>' +
     '<div class="blow-result" data-blow-result hidden></div>' +
@@ -101,7 +101,7 @@ export function mountBlow(view, ctx) {
       } else {
         els.status.textContent = '吹——';
         startedAt = performance.now();
-        challengeEnd = startedAt + 4000;
+        challengeEnd = startedAt + 2000;
         loop();
       }
     };
@@ -120,15 +120,15 @@ export function mountBlow(view, ctx) {
     avg += level;
     if (level > 0.35) goodMs += delta;
     const elapsed = now - startedAt;
-    const pct = Math.min(1, elapsed / 4000);
+    const pct = Math.min(1, elapsed / 2000);
     els.value.textContent = Math.round(level * 100);
     els.gauge.style.width = Math.round(level * 100) + '%';
-    els.hold.textContent = Math.min(3, goodMs / 1000).toFixed(1) + ' / 3.0 秒';
+    els.hold.textContent = Math.min(2, goodMs / 1000).toFixed(1) + ' / 2.0 秒';
     els.rig.style.setProperty('--air', level.toFixed(3));
     els.paper.style.transform = 'rotate(' + (-14 + level * 42) + 'deg)';
     if (Math.random() < 0.3 && level > 0.18) els.paper.classList.add('is-flutter');
     else els.paper.classList.remove('is-flutter');
-    if (elapsed < 4000) {
+    if (elapsed < 2000) {
       raf = requestAnimationFrame(loop);
     } else {
       finishChallenge();
@@ -138,7 +138,7 @@ export function mountBlow(view, ctx) {
   function finishChallenge() {
     cancelAnimationFrame(raf);
     const avgLevel = samples ? avg / samples : 0;
-    const sustain = Math.min(100, (goodMs / 3000) * 100);
+    const sustain = Math.min(100, (goodMs / 2000) * 100);
     const strength = Math.min(100, avgLevel * 145);
     const score = Math.round(0.72 * sustain + 0.28 * strength);
     const stars = score >= 82 ? 3 : score >= 60 ? 2 : 1;
@@ -191,7 +191,7 @@ export function mountBlow(view, ctx) {
     cancelAnimationFrame(raf);
     els.value.textContent = '0';
     els.gauge.style.width = '0%';
-    els.hold.textContent = '0.0 / 3.0 秒';
+    els.hold.textContent = '0.0 / 2.0 秒';
     els.rig.style.setProperty('--air', '0');
     els.paper.style.transform = 'rotate(-14deg)';
     els.stop.hidden = true;

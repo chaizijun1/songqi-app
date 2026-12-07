@@ -63,7 +63,7 @@ export function mountHome(view) {
     '<h2>' + (latest ? (hasWeak ? '把“' + focus + '”的气流再练稳一点' : '保持手感，把气流放进词语里') : '先找到自己的气流标尺') + '</h2>' +
     '<p class="muted">' + (latest ? (hasWeak ? '上一次测评里，' + focus + ' 组还有进步空间。今天不贪多，三小步就好。' : '这次六组都分得开。今天试试把清楚的气流带进词语和句子里。') : '测评会用孩子自己的不送气音做标尺，比死记毫秒数更公平。') + '</p>' +
     '<ol class="plan-list">' +
-    '<li><span class="plan-num">1</span><div><strong>吹 3 口气</strong><small>纸条放在嘴前，每次 3 秒</small></div><a href="#/practice/blow">' + icon('chevron', 18) + '</a></li>' +
+    '<li><span class="plan-num">1</span><div><strong>吹 3 口气</strong><small>纸条放在嘴前，每次 2 秒</small></div><a href="#/practice/blow">' + icon('chevron', 18) + '</a></li>' +
     '<li><span class="plan-num">2</span><div><strong>对比 ' + (focus || 'p') + ' 组</strong><small>' + (focusSound ? focusSound.cue : '先听再读') + '</small></div><a href="#/practice/pair?focus=' + focus + '">' + icon('chevron', 18) + '</a></li>' +
     '<li><span class="plan-num">3</span><div><strong>读 3 个词</strong><small>把气流带进词语里</small></div><a href="#/practice/words?focus=' + focus + '">' + icon('chevron', 18) + '</a></li>' +
     '</ol>' +
