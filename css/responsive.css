@@ -141,7 +141,7 @@
   }
 
   .hero h1 {
-    font-size: clamp(2.7rem, 8vw, 4.4rem);
+    font-size: clamp(2.5rem, 7.3vw, 4rem);
   }
 
   .hero-art {
@@ -520,7 +520,7 @@
 
   .hero h1 {
     margin-top: 18px;
-    font-size: clamp(2.6rem, 13vw, 3.8rem);
+    font-size: clamp(2.35rem, 11.5vw, 3.4rem);
   }
 
   .hero .lede {
@@ -901,7 +901,7 @@
 
 @media (max-width: 390px) {
   .hero h1 {
-    font-size: 2.45rem;
+    font-size: 2.25rem;
   }
 
   .hero-actions .btn {
