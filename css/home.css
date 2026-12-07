@@ -830,3 +830,24 @@
 .hero h1 {
   white-space: nowrap;
 }
+
+.pro-cta-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+.pro-cta-actions .text-link {
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .pro-cta-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

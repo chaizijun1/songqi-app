@@ -1,6 +1,6 @@
 import { store } from './store.js';
 import { APP_VERSION } from './version.js';
-import { IS_PAID, PRO_URL } from './edition.js';
+import { IS_PAID, IS_FLAGSHIP, PRO_URL } from './edition.js';
 import { icon, logoMark } from './icons.js';
 import { toast } from './ui.js';
 import { setSoundEnabled } from './audio.js';
@@ -15,6 +15,7 @@ import { mountEar } from './views/ear.js';
 import { mountProgress } from './views/progress.js';
 import { mountSettings } from './views/settings.js';
 import { mountChallenge } from './views/challenge.js';
+import { mountClinical } from './views/clinical.js';
 
 const routes = [
   { path: '/', mount: mountHome, nav: 'home' },
@@ -28,6 +29,7 @@ const routes = [
   { path: '/practice/challenge', mount: mountChallenge, nav: 'practice' },
   { path: '/progress', mount: mountProgress, nav: 'progress' },
   { path: '/settings', mount: mountSettings, nav: 'settings' },
+  { path: '/clinical', mount: mountClinical, nav: 'clinical' },
 ];
 
 const navigation = [
@@ -35,6 +37,7 @@ const navigation = [
   { id: 'assess', href: '#/assess', label: '测评', icon: 'mic' },
   { id: 'practice', href: '#/practice', label: '练习', icon: 'sparkles' },
   { id: 'progress', href: '#/progress', label: '成长', icon: 'chart' },
+  ...(IS_FLAGSHIP ? [{ id: 'clinical', href: '#/clinical', label: '临床', icon: 'heart' }] : []),
 ];
 
 let cleanup = null;
@@ -44,7 +47,7 @@ function shell() {
   const app = document.getElementById('app');
   app.innerHTML = '<header class="site-header">' +
     '<a class="brand" href="#/" aria-label="风声小站首页">' + logoMark(42) +
-    '<span class="brand-text"><strong>风声小站</strong><small>送气音练习室</small></span></a>' +
+    '<span class="brand-text"><strong>风声小站</strong><small>' + (IS_FLAGSHIP ? '临床协作' : '送气音练习室') + '</small></span></a>' +
     '<nav class="main-nav" aria-label="主导航">' +
     navigation.map((item) => '<a data-nav="' + item.id + '" href="' + item.href + '">' + icon(item.icon, 19) + '<span>' + item.label + '</span></a>').join('') +
     '</nav>' +

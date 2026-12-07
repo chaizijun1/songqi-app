@@ -24,6 +24,7 @@ const defaultState = () => ({
   assessmentPenaltyDays: {},
   challengeAwards: {},
   blowDaily: { day: '', count: 0 },
+  clinical: { profile: { initials: '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, sessions: [], notes: '' },
   effectivePractice: { count: 0, day: '', dayCount: 0 },
   stars: 0,
   updatedAt: null,
@@ -94,6 +95,12 @@ export const store = {
       if (!s[key] || typeof s[key] !== 'object' || Array.isArray(s[key])) s[key] = {};
     }
     if (!s.blowDaily || typeof s.blowDaily !== 'object') s.blowDaily = { day: '', count: 0 };
+    if (!s.clinical || typeof s.clinical !== 'object') s.clinical = { profile: { initials: '', age: '' }, intake: { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] }, targets: [], discrimination: null, probes: {}, sessions: [], notes: '' };
+    s.clinical.profile = s.clinical.profile && typeof s.clinical.profile === 'object' ? s.clinical.profile : { initials: '', age: '' };
+    s.clinical.intake = s.clinical.intake && typeof s.clinical.intake === 'object' ? s.clinical.intake : { hearing: 'unknown', oral: 'unknown', language: 'unknown', redFlags: [] };
+    s.clinical.targets = Array.isArray(s.clinical.targets) ? s.clinical.targets.filter((x) => ['p','t','k','c','ch','q'].includes(x)).slice(0, 2) : [];
+    s.clinical.probes = s.clinical.probes && typeof s.clinical.probes === 'object' ? s.clinical.probes : {};
+    s.clinical.sessions = Array.isArray(s.clinical.sessions) ? s.clinical.sessions : [];
     s.blowDaily.day = typeof s.blowDaily.day === 'string' ? s.blowDaily.day : '';
     s.blowDaily.count = Math.max(0, Number(s.blowDaily.count) || 0);
     if (!s.effectivePractice || typeof s.effectivePractice !== 'object') s.effectivePractice = { count: 0, day: '', dayCount: 0 };
@@ -421,6 +428,21 @@ export const store = {
     this.save();
     this.announceAward({ kind: 'challenge', mode, count, applied, points: applied, reason: reasons.join('；') });
     return applied;
+  },
+
+  updateClinical(patch = {}) {
+    this.state.clinical = { ...this.state.clinical, ...patch, updatedAt: new Date().toISOString() };
+    this.save();
+    return this.state.clinical;
+  },
+
+  addClinicalSession(entry) {
+    const clinical = this.state.clinical;
+    clinical.sessions = Array.isArray(clinical.sessions) ? clinical.sessions : [];
+    clinical.sessions.unshift({ id: 'cs_' + Date.now(), date: new Date().toISOString().slice(0, 10), ...entry });
+    clinical.sessions = clinical.sessions.slice(0, 60);
+    this.save();
+    return clinical.sessions[0];
   },
 
   awardPerfectBonus({ type, score, label = '满分奖励' }) {
