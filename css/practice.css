@@ -1653,3 +1653,44 @@
   20% { opacity: 0.75; }
   100% { transform: translate(-14px, -82px) scale(2.2); opacity: 0; }
 }
+
+/* Curved glass funnel: wide mouth, narrow stem */
+.ball-funnel {
+  bottom: 100px;
+  width: 124px;
+  height: 64px;
+  background: none;
+  clip-path: none;
+  overflow: visible;
+  filter: drop-shadow(0 4px 5px rgba(28, 85, 72, 0.16));
+  z-index: 2;
+}
+
+.ball-funnel::before,
+.ball-funnel::after {
+  display: none;
+}
+
+.ball-funnel path,
+.ball-funnel ellipse {
+  vector-effect: non-scaling-stroke;
+}
+
+.ball-tube::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: calc(100% + 10px);
+  height: 9px;
+  border-radius: 50%;
+  background: linear-gradient(#e8f8f3, #9cc9bd);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.7);
+}
+
+@media (max-width: 640px) {
+  .ball-funnel {
+    width: 108px;
+    height: 58px;
+  }
+}
