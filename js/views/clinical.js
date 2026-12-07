@@ -20,16 +20,23 @@ function esc(value) {
 }
 
 export function mountClinical(view, ctx) {
-  if (!IS_FLAGSHIP) {
+  const demo = ctx?.query?.get('demo') === '1';
+  const demoState = demo ? demoClinical() : null;
+  const current = () => (demo ? demoState : store.state.clinical);
+  if (!IS_FLAGSHIP && !demo) {
     view.innerHTML = '<section class="clinical-page"><div class="clinical-gate card"><span class="kicker">旗舰版 · 临床协作</span><h1>构音训练工作台</h1><p>这一部分包含个案信息、目标音选择、听辨门槛、家庭词表探测、8 周计划和复诊记录，属于旗舰版功能。</p><a class="btn btn-primary" href="/flagship.html">了解旗舰版</a><p class="tiny">如果你已经有旗舰版激活码，可以在专业版入口选择“恢复购买”。</p></div></section>';
     return;
   }
 
-  const clinical = store.state.clinical;
-  let probeTarget = clinical.targets[0] || 'p';
+  let probeTarget = current().targets[0] || 'p';
   let probeMarks = {};
 
   function save(patch) {
+    if (demo) {
+      Object.assign(demoState, patch);
+      render();
+      return;
+    }
     store.updateClinical(patch);
   }
 
@@ -38,7 +45,7 @@ export function mountClinical(view, ctx) {
   }
 
   function render() {
-    const c = store.state.clinical;
+    const c = current();
     const targets = c.targets || [];
     const intake = c.intake || {};
     const redFlag = intake.hearing === 'issue' || intake.oral === 'issue' || intake.language === 'issue' || (intake.redFlags || []).length > 0;
@@ -47,6 +54,7 @@ export function mountClinical(view, ctx) {
 
     view.innerHTML = '<section class="clinical-page">' +
       '<header class="page-head clinical-head"><div><span class="kicker">' + icon('heart', 16) + ' 旗舰版 · 临床协作</span><h1>构音训练工作台</h1><p class="lede">把治疗师布置的家庭练习，做得更有反馈、更容易坚持。这里记录的是训练过程，不替代医学评估、诊断或治疗。</p></div><div class="clinical-actions"><a class="btn btn-ghost" href="#/practice/ear">听辨练习</a><button class="btn btn-ghost" data-clinical-export>导出个案</button><button class="btn btn-primary" data-clinical-print>' + icon('printer', 17) + '打印报告</button></div></header>' +
+      (demo ? '<div class="clinical-demo">演示模式：下面是示例个案，操作不会写入正式记录。要保存自己的个案，请用旗舰版激活码进入。</div>' : '') +
       '<div class="clinical-note">' + icon('info', 16) + ' 本工作台不采集或上传录音。个案信息、探测和记录只保存在这台设备的浏览器里。</div>' +
       '<div class="clinical-grid">' +
       '<section class="card clinical-card"><div class="card-topline"><span class="kicker">01 · 个案</span><span class="soft-chip">本机</span></div><h2>先记录，不急着下结论</h2><div class="clinical-fields"><label class="field"><span>称呼/缩写</span><input data-clinical-field="initials" maxlength="16" value="' + esc(c.profile?.initials) + '" placeholder="例如：小雨"></label><label class="field"><span>年龄</span><input data-clinical-field="age" maxlength="8" value="' + esc(c.profile?.age) + '" placeholder="例如：5 岁 3 个月"></label></div><div class="clinical-fields three"><label class="field"><span>听力</span><select data-intake="hearing">' + intakeOption(intake.hearing) + '</select></label><label class="field"><span>口腔结构</span><select data-intake="oral">' + intakeOption(intake.oral) + '</select></label><label class="field"><span>语言理解</span><select data-intake="language">' + intakeOption(intake.language) + '</select></label></div><div class="clinical-redflags"><span>需要先转介的情况</span>' + ['听力异常','腭裂/结构','舌系带','语言理解','其他'].map((label) => '<label><input type="checkbox" data-redflag="' + label + '" ' + ((intake.redFlags || []).includes(label) ? 'checked' : '') + '> ' + label + '</label>').join('') + '</div>' + (redFlag ? '<p class="clinical-alert">' + icon('info', 15) + ' 存在需要专业评估的情况。建议先完成听力、口腔结构或语言评估，再进入训练。</p>' : '<p class="tiny">如果听力、口腔结构或语言理解有问题，先转介专业评估，不要只用练习工具。</p>') + '</section>' +
@@ -85,21 +93,21 @@ export function mountClinical(view, ctx) {
 
   function bind() {
     view.querySelectorAll('[data-clinical-field]').forEach((input) => input.addEventListener('change', () => {
-      save({ profile: { ...store.state.clinical.profile, [input.dataset.clinicalField]: input.value.trim() } });
+      save({ profile: { ...current().profile, [input.dataset.clinicalField]: input.value.trim() } });
     }));
     view.querySelectorAll('[data-intake]').forEach((select) => select.addEventListener('change', () => {
-      save({ intake: { ...store.state.clinical.intake, [select.dataset.intake]: select.value } });
+      save({ intake: { ...current().intake, [select.dataset.intake]: select.value } });
       render();
     }));
     view.querySelectorAll('[data-redflag]').forEach((input) => input.addEventListener('change', () => {
       const redFlags = Array.from(view.querySelectorAll('[data-redflag]:checked')).map((item) => item.dataset.redflag);
-      save({ intake: { ...store.state.clinical.intake, redFlags } });
+      save({ intake: { ...current().intake, redFlags } });
       render();
     }));
     view.querySelectorAll('[data-clinical-target]').forEach((button) => button.addEventListener('click', () => {
       const initial = button.dataset.clinicalTarget;
-      const current = store.state.clinical.targets || [];
-      let next = current.includes(initial) ? current.filter((x) => x !== initial) : [...current, initial];
+      const currentTargets = current().targets || [];
+      let next = currentTargets.includes(initial) ? currentTargets.filter((x) => x !== initial) : [...currentTargets, initial];
       if (next.length > 2) { toast('一次只选 1–2 个目标音'); next = next.slice(-2); }
       save({ targets: next });
       probeTarget = next[0] || 'p';
@@ -129,7 +137,7 @@ export function mountClinical(view, ctx) {
       const total = words.length;
       const correct = words.filter((word) => probeMarks[word.id] === true).length;
       if (!total) return;
-      save({ probes: { ...store.state.clinical.probes, [probeTarget]: { total, correct, accuracy: Math.round((correct / total) * 100), date: new Date().toISOString().slice(0, 10) } } });
+      save({ probes: { ...current().probes, [probeTarget]: { total, correct, accuracy: Math.round((correct / total) * 100), date: new Date().toISOString().slice(0, 10) } } });
       toast('词表探测已保存');
       render();
     });
@@ -137,12 +145,13 @@ export function mountClinical(view, ctx) {
       event.preventDefault();
       const form = new FormData(event.target);
       const accuracy = form.get('accuracy');
-      store.addClinicalSession({ target: form.get('target'), level: form.get('level'), accuracy: accuracy === '' ? null : Number(accuracy), note: form.get('note') || '', date: form.get('date') });
+      const entry = { target: form.get('target'), level: form.get('level'), accuracy: accuracy === '' ? null : Number(accuracy), note: form.get('note') || '', date: form.get('date') };
+      if (demo) { demoState.sessions.unshift({ id: 'demo_' + Date.now(), ...entry }); } else { store.addClinicalSession(entry); }
       toast('训练记录已添加');
       render();
     });
     view.querySelector('[data-clinical-export]')?.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(store.state.clinical, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(current(), null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = '风声小站-临床个案-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -155,4 +164,18 @@ export function mountClinical(view, ctx) {
 
   render();
   return () => {};
+}
+
+function demoClinical() {
+  return {
+    profile: { initials: '演示个案', age: '5 岁 3 个月' },
+    intake: { hearing: 'normal', oral: 'normal', language: 'normal', redFlags: [] },
+    targets: ['p'],
+    discrimination: 92,
+    probes: { p: { total: 10, correct: 8, accuracy: 80, date: new Date().toISOString().slice(0, 10) } },
+    sessions: [
+      { id: 'demo_1', date: new Date().toISOString().slice(0, 10), target: 'p', level: '词首', accuracy: 80, note: '泡泡、皮球基本稳定，句子还要提示。' },
+    ],
+    notes: '演示数据，不会保存。',
+  };
 }

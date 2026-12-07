@@ -328,3 +328,14 @@
 @media (max-width: 760px) {
   .clinical-drills { grid-column: auto; }
 }
+
+.clinical-demo {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(238, 176, 73, 0.4);
+  border-radius: 11px;
+  background: var(--sun-soft);
+  color: var(--sun-deep);
+  font-size: 0.68rem;
+  line-height: 1.6;
+}
