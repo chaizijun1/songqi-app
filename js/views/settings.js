@@ -28,7 +28,7 @@ export function mountSettings(view, ctx) {
     toggle('autoNextQuestion', '测评自动下一题', '录音完成后自动进入下一个音；关掉后手动点“下一个”。', settings.autoNextQuestion !== false) +
     '<p class="tiny">麦克风处理：为了保留气流的高频细节，工具会请求关闭降噪和自动增益。不同浏览器可能不完全支持。</p></div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">积分</span><span class="soft-chip">只用于成长反馈</span></div><h2>积分怎么来？</h2><p class="tiny">积分鼓励持续练习和真实进步，不兑换现金，也不会因为版本升级清空。</p>' +
-      '<div class="effective-control"><div class="effective-head"><b>有效练习分数线</b><span>当前 ' + threshold + ' 分 · 今日有效 ' + effectiveToday + ' 个 / 累计 ' + effectiveCount + ' 个</span></div><p class="tiny">只有达到这条线的练习才计入有效练习。刚开始可以调低提高积极性，后面再提高。</p><div class="threshold-row">' + EFFECTIVE_PRACTICE.thresholds.map((n) => '<button class="threshold-chip ' + (n === threshold ? 'is-active' : '') + '" data-effective-threshold="' + n + '" ' + (parentUnlocked ? '' : 'disabled') + '>' + n + ' 分</button>').join('') + '</div><div class="parent-control"><input type="password" inputmode="numeric" maxlength="6" data-parent-pin placeholder="' + (settings.parentPinHash ? '输入家长密码解锁' : '设置 4–6 位家长密码') + '"><button class="btn btn-small btn-ghost" data-parent-action>' + (settings.parentPinHash ? '解锁修改' : '设置家长密码') + '</button><small data-parent-status>家长密码保护，孩子不能直接改分数线。</small></div></div>' +
+      '<div class="effective-control"><div class="effective-head"><b>有效练习分数线</b><span>当前 ' + threshold + ' 分 · 今日有效 ' + effectiveToday + ' 个 / 累计 ' + effectiveCount + ' 个</span></div><p class="tiny">只有达到这条线的练习才计入有效练习。建议：刚接触 60–70，能稳定完成 80，大多数练习稳定 85，要求较高 90。</p><div class="threshold-row">' + EFFECTIVE_PRACTICE.thresholds.map((n) => '<button class="threshold-chip ' + (n === threshold ? 'is-active' : '') + '" data-effective-threshold="' + n + '" ' + (parentUnlocked ? '' : 'disabled') + '>' + n + ' 分</button>').join('') + '</div><div class="parent-control"><input type="password" inputmode="numeric" maxlength="6" data-parent-pin placeholder="' + (settings.parentPinHash ? '输入家长密码解锁' : '设置 4–6 位家长密码') + '"><button class="btn btn-small btn-ghost" data-parent-action>' + (settings.parentPinHash ? '解锁修改' : '设置家长密码') + '</button><small data-parent-status>家长密码保护，孩子不能直接改分数线。</small></div><button class="text-link setup-reopen" data-open-setup>重新打开设置向导 ' + icon('arrow', 15) + '</button></div>' +
       '<div class="points-rule-list">' +
       '<div class="points-rule"><b>有效练习</b><span>达到分数线才算，按天重新累计；每天每 20 个 +5，每 50 个额外 +10，100 个再 +20，150 个再 +30。昨天拿过的 20 个节点，今天可以再拿。</span></div>' +
       '<div class="points-rule"><b>满分奖励</b><span>练习子项、吹气、测评或闯关单次达到 100 分，每次额外 +1 分；低于 100 不给。</span></div>' +
@@ -73,6 +73,7 @@ export function mountSettings(view, ctx) {
       button.disabled = !parentUnlocked;
     });
   }
+  view.querySelector('[data-open-setup]')?.addEventListener('click', () => window.dispatchEvent(new CustomEvent('songqi:open-setup')));
   view.querySelector('[data-parent-action]')?.addEventListener('click', async () => {
     const pin = pinInput?.value?.trim() || '';
     try {

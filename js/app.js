@@ -70,6 +70,55 @@ function shell() {
   });
 }
 
+function maybeShowSetup() {
+  if (store.state.setupCompleted) return;
+  showSetup();
+}
+
+function showSetup() {
+  document.querySelector('.setup-overlay')?.remove();
+  const overlay = document.createElement('div');
+  overlay.className = 'setup-overlay';
+  overlay.innerHTML = '<section class="setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title">' +
+    '<span class="kicker">第一次使用 · 家长设置</span>' +
+    '<h2 id="setup-title">先为孩子定一条有效练习线</h2>' +
+    '<p>只有达到这条线的练习才计入有效练习和积分。刚开始可以低一点，后面再提高。</p>' +
+    '<div class="setup-choices">' +
+    [
+      [60, '刚接触', '先建立信心'],
+      [70, '能完成', '简单练习'],
+      [80, '多数稳定', '可以开始'],
+      [85, '推荐起点', '大多数孩子'],
+      [90, '要求较高', '接近熟练'],
+    ].map(([value, title, note]) => '<button type="button" class="setup-choice' + (value === 85 ? ' is-active' : '') + '" data-setup-value="' + value + '"><b>' + value + ' 分</b><span>' + title + '</span><small>' + note + '</small></button>').join('') +
+    '</div>' +
+    '<label class="setup-pin"><span>家长密码（可选，4–6 位数字）</span><input data-setup-pin type="password" inputmode="numeric" maxlength="6" placeholder="不填也可以，之后在设置里补设"></label>' +
+    '<p class="setup-error" data-setup-error></p>' +
+    '<button class="btn btn-primary btn-large" data-setup-start>保存并开始</button>' +
+    '<p class="setup-hint">以后可以在设置中修改分数线；设置家长密码后，孩子不能直接改。</p>' +
+    '</section>';
+  document.body.appendChild(overlay);
+  let selected = 85;
+  overlay.querySelectorAll('[data-setup-value]').forEach((button) => {
+    button.addEventListener('click', () => {
+      selected = Number(button.dataset.setupValue);
+      overlay.querySelectorAll('[data-setup-value]').forEach((item) => item.classList.toggle('is-active', item === button));
+    });
+  });
+  overlay.querySelector('[data-setup-start]')?.addEventListener('click', async () => {
+    const pin = overlay.querySelector('[data-setup-pin]')?.value?.trim() || '';
+    const error = overlay.querySelector('[data-setup-error]');
+    try {
+      await store.completeSetup({ threshold: selected, pin });
+      overlay.remove();
+      toast('有效练习线已设为 ' + selected + ' 分');
+    } catch (err) {
+      if (error) error.textContent = err.message || '保存失败';
+    }
+  });
+  overlay.querySelector('[data-setup-pin]')?.focus();
+}
+
 function refreshChrome() {
   const count = store.state.points || 0;
   document.querySelectorAll('[data-point-counter] strong').forEach((node) => {
@@ -152,9 +201,11 @@ function init() {
   shell();
   refreshChrome();
   render();
+  maybeShowSetup();
 }
 
 window.addEventListener('hashchange', render);
+window.addEventListener('songqi:open-setup', showSetup);
 window.addEventListener('songqi:points', (event) => {
   refreshChrome();
   const award = event.detail;

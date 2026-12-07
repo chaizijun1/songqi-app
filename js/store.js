@@ -6,6 +6,7 @@ const MAX_SESSIONS = 30;
 
 const defaultState = () => ({
   profile: { name: '', age: '' },
+  setupCompleted: false,
   settings: { reduceMotion: false, soundEffects: true, showPinyin: true, autoStopRecording: true, autoNextQuestion: true, effectiveScoreThreshold: EFFECTIVE_PRACTICE.defaultThreshold, parentPinHash: '' },
   latestReport: null,
   sessions: [],
@@ -72,6 +73,8 @@ export const store = {
     }
     this.state = { ...defaultState(), ...parsed };
     const s = this.state;
+    if (typeof s.setupCompleted !== 'boolean') s.setupCompleted = false;
+    if (!s.setupCompleted && ((Array.isArray(s.practiceLog) && s.practiceLog.length) || (Array.isArray(s.sessions) && s.sessions.length))) s.setupCompleted = true;
     for (const key of ['sessions', 'practiceLog', 'pointsLedger', 'baseline', 'mastery']) {
       if (!Array.isArray(s[key]) && key !== 'baseline' && key !== 'mastery') s[key] = [];
       if ((key === 'baseline' || key === 'mastery') && (!s[key] || typeof s[key] !== 'object')) s[key] = {};
@@ -173,6 +176,16 @@ export const store = {
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
     return hash === this.state.settings.parentPinHash;
+  },
+
+  async completeSetup({ threshold, pin = '' }) {
+    const value = Number(threshold);
+    if (!EFFECTIVE_PRACTICE.thresholds.includes(value)) throw new Error('无效的分数线');
+    this.updateSettings({ effectiveScoreThreshold: value });
+    if (pin) await this.setParentPin(pin);
+    this.state.setupCompleted = true;
+    this.save();
+    return value;
   },
 
   updateSettings(patch) {
