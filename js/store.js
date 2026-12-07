@@ -461,6 +461,40 @@ export const store = {
     };
   },
 
+  syncClinicalPractice({ type, initial, score, date }) {
+    const c = this.state.clinical;
+    if (!c || !Array.isArray(c.cases) || !c.cases.length) return;
+    if (!initial || !['p','t','k','c','ch','q'].includes(initial)) return;
+    if (type === 'blow' || type === 'challenge') return;
+    if (!Number.isFinite(score)) return;
+    const day = String(date || new Date().toISOString()).slice(0, 10);
+    const label = type === 'words' ? '词首' : type === 'pair' ? '对比' : type === 'ear' ? '听辨' : '练习';
+    c.sessions = Array.isArray(c.sessions) ? c.sessions : [];
+    const manual = c.sessions.some((item) => item.date === day && item.target === initial && item.source !== 'auto');
+    if (!manual) {
+      let session = c.sessions.find((item) => item.date === day && item.target === initial && item.source === 'auto');
+      if (!session) {
+        session = { id: 'auto_' + Date.now(), date: day, target: initial, level: label, accuracy: 0, attempts: 0, scoreSum: 0, source: 'auto', note: '' };
+        c.sessions.unshift(session);
+      }
+      session.attempts = (Number(session.attempts) || 0) + 1;
+      session.scoreSum = (Number(session.scoreSum) || 0) + Number(score);
+      session.accuracy = Math.round(session.scoreSum / session.attempts);
+      session.level = label;
+      session.note = '自动汇总：' + session.attempts + ' 次练习，平均 ' + session.accuracy + ' 分。';
+      c.sessions = c.sessions.slice(0, 60);
+    }
+    if (type === 'words') {
+      const probe = c.probes?.[initial];
+      if (!probe || probe.source === 'auto') {
+        const total = (Number(probe?.total) || 0) + 1;
+        const correct = (Number(probe?.correct) || 0) + (Number(score) >= 80 ? 1 : 0);
+        c.probes = { ...(c.probes || {}), [initial]: { total, correct, accuracy: Math.round((correct / total) * 100), date: day, source: 'auto' } };
+      }
+    }
+    this.syncClinicalCase();
+  },
+
   updateClinical(patch = {}) {
     this.state.clinical = { ...this.state.clinical, ...patch, updatedAt: new Date().toISOString() };
     this.syncClinicalCase();
@@ -590,6 +624,7 @@ export const store = {
     const applied = this.applyPoints(total);
     if (effectiveAward.total) this.addLedger('practice_effective', effectiveAward.total, effectiveAward.reason, { type, score, count: this.state.effectivePractice.count });
     if (dailyBonus) this.addLedger('daily', dailyBonus, '今日练习目标达成：3 次 / 2 类');
+    this.syncClinicalPractice({ type, initial, score, date: new Date().toISOString() });
     this.touchActivity();
     this.save();
 

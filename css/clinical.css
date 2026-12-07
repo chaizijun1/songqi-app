@@ -372,3 +372,20 @@
   color: var(--ink-faint);
   font-size: 0.58rem;
 }
+
+.clinical-source {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(20, 50, 58, 0.06);
+  color: var(--ink-faint);
+  font-size: 0.54rem;
+  font-style: normal;
+  vertical-align: 1px;
+}
+
+.clinical-source.auto {
+  background: var(--sun-soft);
+  color: var(--sun-deep);
+}
