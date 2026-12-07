@@ -1437,3 +1437,80 @@ html[data-reduce-motion="true"] *::after {
 .header-tools .btn.pro-link:hover {
   background: var(--teal-deep);
 }
+
+.reward-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.reward-burst.is-show {
+  opacity: 1;
+}
+
+.reward-card {
+  position: relative;
+  min-width: 190px;
+  padding: 22px 26px;
+  border: 1px solid rgba(238, 176, 73, 0.35);
+  border-radius: 24px;
+  background: linear-gradient(150deg, #fffdf6, #fff5da);
+  text-align: center;
+  box-shadow: 0 24px 70px rgba(120, 74, 22, 0.18);
+  transform: translateY(12px) scale(0.92);
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.reward-burst.is-show .reward-card {
+  transform: translateY(0) scale(1);
+}
+
+.reward-mascot {
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.reward-card strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--coral-deep);
+  font-size: 1.15rem;
+}
+
+.reward-card p {
+  margin: 3px 0 0;
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.reward-confetti i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--sun);
+  animation: rewardConfetti 0.85s ease-out forwards;
+  animation-delay: calc(var(--i) * 0.018s);
+  transform: rotate(calc(var(--i) * 26deg)) translateY(0);
+}
+
+.reward-confetti i:nth-child(3n) { background: var(--coral); }
+.reward-confetti i:nth-child(3n + 1) { background: var(--teal); }
+
+@keyframes rewardConfetti {
+  from { transform: rotate(calc(var(--i) * 26deg)) translateY(0) scale(0.8); opacity: 1; }
+  to { transform: rotate(calc(var(--i) * 26deg + 80deg)) translateY(-110px) scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward-confetti { display: none; }
+}

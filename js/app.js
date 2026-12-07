@@ -161,12 +161,27 @@ window.addEventListener('songqi:points', (event) => {
   if (!award) return;
   if (award.applied > 0) {
     toast('+' + award.applied + ' 积分 · ' + (award.reason || '练习完成'), { duration: 3200 });
+    celebrateAward(award);
   } else if (award.applied < 0) {
     toast(award.applied + ' 积分 · ' + (award.reason || ''), { duration: 3600, type: 'warn' });
   } else if (award.kind === 'assessment' && award.first) {
     toast('基线已建立；从下一次进步开始计积分', { duration: 3200 });
   }
 });
+function celebrateAward(award) {
+  if (!award || !(award.applied > 0)) return;
+  const previous = document.querySelector('.reward-burst');
+  if (previous) previous.remove();
+  const el = document.createElement('div');
+  el.className = 'reward-burst';
+  el.setAttribute('aria-hidden', 'true');
+  const confetti = Array.from({ length: 14 }, (_, index) => '<i style="--i:' + index + '"></i>').join('');
+  el.innerHTML = '<div class="reward-card"><div class="reward-confetti">' + confetti + '</div><div class="reward-mascot">🎉</div><strong>做得真棒！</strong><p>+' + award.applied + ' 积分</p></div>';
+  document.body.appendChild(el);
+  window.setTimeout(() => el.classList.add('is-show'), 20);
+  window.setTimeout(() => { el.classList.remove('is-show'); window.setTimeout(() => el.remove(), 300); }, 1900);
+}
+
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', init, { once: true });
 } else {

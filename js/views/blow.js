@@ -4,20 +4,29 @@ import { icon } from '../icons.js';
 import { starsMarkup, scoreToneClass } from '../ui.js';
 import { BLOW_LEVELS } from '../data.js';
 
+const MODES = {
+  paper: { title: '让纸条飞起来', status: '吹一下纸条，让它飘起来。' },
+  ball: { title: '让小球浮起来', status: '对着漏斗吹，让小球稳稳浮起来。' },
+  candle: { title: '吹灭小蜡烛', status: '气够大，蜡烛才会灭；小气只会让它摇。' },
+};
+
 export function mountBlow(view, ctx) {
   document.body.classList.add('focus-mode');
   let meter = null;
   let raf = 0;
   let timers = [];
   let active = false;
+  let mode = 'paper';
   let level = 0;
   let peak = 0;
   let goodMs = 0;
   let avg = 0;
   let samples = 0;
   let startedAt = 0;
-  let challengeEnd = 0;
   let lastFrameAt = 0;
+  let candleOut = false;
+  let candleHotSince = 0;
+  let modeSuccess = false;
 
   const state = { phase: 'idle', score: null, stars: 0 };
 
@@ -25,11 +34,18 @@ export function mountBlow(view, ctx) {
     '<div class="page-topbar"><a class="back-link" href="#/practice">' + icon('back', 18) + '练习场</a><span class="soft-chip">' + icon('lock', 13) + ' 不录人声，只听气流</span></div>' +
     '<div class="blow-layout">' +
     '<div class="blow-stage card">' +
-    '<div class="blow-stage-head"><div><span class="kicker">吹气热身</span><h1>让纸条飞起来</h1></div><div class="round-chip">' + icon('clock', 14) + '2 秒挑战</div></div>' +
-    '<div class="blow-rig" data-blow-rig style="--air:0">' +
+    '<div class="blow-stage-head"><div><span class="kicker">吹气热身</span><h1 data-blow-title>' + MODES.paper.title + '</h1></div><div class="round-chip">' + icon('clock', 14) + '2 秒挑战</div></div>' +
+    '<div class="blow-modes" role="tablist" aria-label="选择吹气玩具"><button class="blow-mode is-active" data-blow-mode="paper" role="tab" aria-selected="true">📄 纸条</button><button class="blow-mode" data-blow-mode="ball" role="tab" aria-selected="false">🏓 小球</button><button class="blow-mode" data-blow-mode="candle" role="tab" aria-selected="false">🕯️ 蜡烛</button></div>' +
+    '<div class="blow-rig blow-rig-paper is-active" data-blow-rig="paper" style="--air:0">' +
     '<div class="rig-string"></div><div class="rig-paper" data-blow-paper><span></span><span></span><span></span></div>' +
     '<div class="rig-wind">' + [1,2,3,4,5].map((n) => '<i style="--n:' + n + '"></i>').join('') + '</div>' +
     '<div class="rig-base"><div class="rig-face">' + icon('wind', 34) + '</div></div>' +
+    '</div>' +
+    '<div class="blow-rig blow-rig-ball" data-blow-rig="ball" hidden>' +
+    '<div class="ball-tube"></div><div class="ball-funnel"></div><div class="ball" data-blow-ball></div><div class="ball-base"></div>' +
+    '</div>' +
+    '<div class="blow-rig blow-rig-candle" data-blow-rig="candle" hidden>' +
+    '<div class="candle-table"></div><div class="candle" data-blow-candle><div class="candle-flame" data-blow-flame><i></i></div><div class="candle-wick"></div><div class="candle-body"><span></span></div></div><div class="candle-smoke" data-blow-smoke hidden><i></i><i></i><i></i></div>' +
     '</div>' +
     '<div class="blow-readout">' +
     '<div class="airflow-number"><span data-blow-value>0</span><small>气流</small></div>' +
@@ -56,13 +72,42 @@ export function mountBlow(view, ctx) {
     gauge: view.querySelector('[data-blow-gauge]'),
     status: view.querySelector('[data-blow-status]'),
     hold: view.querySelector('[data-blow-hold]'),
-    rig: view.querySelector('[data-blow-rig]'),
+    title: view.querySelector('[data-blow-title]'),
     paper: view.querySelector('[data-blow-paper]'),
+    ball: view.querySelector('[data-blow-ball]'),
+    flame: view.querySelector('[data-blow-flame]'),
+    smoke: view.querySelector('[data-blow-smoke]'),
     result: view.querySelector('[data-blow-result]'),
+    rigs: Array.from(view.querySelectorAll('[data-blow-rig]')),
+    modes: Array.from(view.querySelectorAll('[data-blow-mode]')),
   };
 
   els.start.addEventListener('click', start);
   els.stop.addEventListener('click', stopChallenge);
+  els.modes.forEach((button) => button.addEventListener('click', () => setMode(button.dataset.blowMode)));
+
+  function setMode(next) {
+    if (!MODES[next] || next === mode) return;
+    stopChallenge();
+    mode = next;
+    candleOut = false;
+    candleHotSince = 0;
+    modeSuccess = false;
+    els.title.textContent = MODES[mode].title;
+    els.status.textContent = MODES[mode].status;
+    els.modes.forEach((button) => {
+      const on = button.dataset.blowMode === mode;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-selected', String(on));
+    });
+    els.rigs.forEach((rig) => {
+      const on = rig.dataset.blowRig === mode;
+      rig.hidden = !on;
+      rig.classList.toggle('is-active', on);
+    });
+    resetNumbers();
+    els.start.innerHTML = icon('wind', 21) + '开始吹气';
+  }
 
   async function start() {
     if (active) return;
@@ -101,11 +146,47 @@ export function mountBlow(view, ctx) {
       } else {
         els.status.textContent = '吹——';
         startedAt = performance.now();
-        challengeEnd = startedAt + 2000;
         loop();
       }
     };
     timers.push(setTimeout(tick, 650));
+  }
+
+  function updateScene(now) {
+    if (mode === 'paper') {
+      const angle = -14 + Math.pow(level, 0.72) * 58;
+      els.paper.style.transform = 'rotate(' + angle.toFixed(1) + 'deg)';
+      els.paper.classList.toggle('is-flutter', level > 0.16);
+      return;
+    }
+    if (mode === 'ball') {
+      const lift = Math.pow(level, 0.8) * 156;
+      const jitter = level > 0.2 ? Math.sin(now / 55) * level * 5 : 0;
+      const drift = level > 0.2 ? Math.sin(now / 110) * level * 7 : 0;
+      els.ball.style.transform = 'translate(' + drift.toFixed(1) + 'px, ' + (-lift + jitter).toFixed(1) + 'px) rotate(' + (drift * 0.7).toFixed(1) + 'deg)';
+      return;
+    }
+    if (mode === 'candle') {
+      if (candleOut) return;
+      const stretch = 1 + level * 0.35;
+      els.flame.style.transform = 'translateX(' + (level * 9).toFixed(1) + 'px) skewX(' + (level * 22).toFixed(1) + 'deg) scaleX(' + stretch.toFixed(2) + ') scaleY(' + (1 - level * 0.12).toFixed(2) + ')';
+      if (level >= 0.55) {
+        if (!candleHotSince) candleHotSince = now;
+        if (now - candleHotSince > 450) extinguishCandle();
+      } else {
+        candleHotSince = 0;
+      }
+    }
+  }
+
+  function extinguishCandle() {
+    candleOut = true;
+    candleHotSince = 0;
+    modeSuccess = true;
+    els.flame.hidden = true;
+    els.smoke.hidden = false;
+    els.status.textContent = '蜡烛灭啦！这口气够稳。';
+    successChime();
   }
 
   function loop() {
@@ -120,14 +201,10 @@ export function mountBlow(view, ctx) {
     avg += level;
     if (level > 0.35) goodMs += delta;
     const elapsed = now - startedAt;
-    const pct = Math.min(1, elapsed / 2000);
     els.value.textContent = Math.round(level * 100);
     els.gauge.style.width = Math.round(level * 100) + '%';
     els.hold.textContent = Math.min(2, goodMs / 1000).toFixed(1) + ' / 2.0 秒';
-    els.rig.style.setProperty('--air', level.toFixed(3));
-    els.paper.style.transform = 'rotate(' + (-14 + level * 42) + 'deg)';
-    if (Math.random() < 0.3 && level > 0.18) els.paper.classList.add('is-flutter');
-    else els.paper.classList.remove('is-flutter');
+    updateScene(now);
     if (elapsed < 2000) {
       raf = requestAnimationFrame(loop);
     } else {
@@ -140,7 +217,10 @@ export function mountBlow(view, ctx) {
     const avgLevel = samples ? avg / samples : 0;
     const sustain = Math.min(100, (goodMs / 2000) * 100);
     const strength = Math.min(100, avgLevel * 145);
-    const score = Math.round(0.72 * sustain + 0.28 * strength);
+    let score = Math.round(0.72 * sustain + 0.28 * strength);
+    if (mode === 'candle' && candleOut) score = Math.max(score, 78);
+    const success = candleOut || score >= 60 || (mode === 'paper' && peak >= 0.5) || (mode === 'ball' && peak >= 0.55);
+    modeSuccess = success;
     const stars = score >= 82 ? 3 : score >= 60 ? 2 : 1;
     state.score = score;
     state.stars = stars;
@@ -150,14 +230,20 @@ export function mountBlow(view, ctx) {
     els.start.hidden = false;
     els.start.disabled = false;
     els.start.innerHTML = icon('rotate', 20) + '再吹一次';
-    els.status.textContent = score >= 82 ? '好稳的一口气！' : score >= 60 ? '气流出来了，再稳一点' : '有风了，慢慢来';
-    els.gauge.style.width = Math.round(avgLevel * 100) + '%';
+    els.status.textContent = mode === 'candle' && candleOut ? '蜡烛灭啦！' : success ? '这股气很稳！' : '有风了，再稳一点';
     els.result.hidden = false;
+    const bonus = store.awardBlowBonus({ mode, success });
+    const modeText = mode === 'candle'
+      ? (candleOut ? '蜡烛被吹灭了。' : success ? '火苗晃得很厉害，再坚持一下就能灭。' : '这次气还不够，火苗只是摇了摇。')
+      : mode === 'ball'
+        ? (success ? '小球被气流托起来了。' : '小球只抬起一点，再集中一点吹。')
+        : (success ? '纸条被吹得飘起来。' : '纸条只动了一点，再送稳一点。');
     els.result.innerHTML = '<div class="result-top"><span class="result-stars">' + starsMarkup(stars) + '</span><span class="result-score ' + scoreToneClass(score) + '">' + score + '<small>分</small></span></div>' +
-      '<p>' + (score >= 82 ? '纸条飞得很稳。把这股气带到 p、t、k 里试试。' : score >= 60 ? '已经能吹动了！下一次让气流更集中、更久一点。' : '别着急，先把嘴唇放松，像吹热汤一样轻轻吹。') + '</p>' +
-      '<div class="result-actions"><a class="btn btn-small btn-primary" href="#/practice/pair?focus=p">去练 p 组</a><a class="btn btn-small btn-ghost" href="#/practice/pair?focus=t">练 t 组</a></div>';
+      '<p>' + modeText + (bonus ? ' 今天第一次达标，+2 积分。' : '') + '</p>' +
+      '<div class="result-actions"><a class="btn btn-small btn-primary" href="#/practice/pair?focus=p">去练 p 组</a><a class="btn btn-small btn-ghost" href="#/practice/pair?focus=t">练 t 组</a><button class="btn btn-small btn-ghost" data-blow-again>再吹一次</button></div>';
+    els.result.querySelector('[data-blow-again]')?.addEventListener('click', () => { els.start.click(); });
     store.recordPractice({ type: 'blow', score, stars });
-    if (score >= 60) successChime();
+    if (success || score >= 60) successChime();
     meter?.stop();
     meter = null;
     active = false;
@@ -175,8 +261,19 @@ export function mountBlow(view, ctx) {
     els.start.hidden = false;
     els.start.disabled = false;
     els.status.textContent = '停下来了。准备好了再试。';
-    els.rig.style.setProperty('--air', '0');
+    resetScene();
+  }
+
+  function resetScene() {
+    level = 0;
     els.paper.style.transform = 'rotate(-14deg)';
+    els.paper.classList.remove('is-flutter');
+    els.ball.style.transform = 'translate(0, 0) rotate(0deg)';
+    if (els.flame) {
+      els.flame.hidden = false;
+      els.flame.style.transform = '';
+    }
+    if (els.smoke) els.smoke.hidden = true;
   }
 
   function resetNumbers() {
@@ -186,14 +283,16 @@ export function mountBlow(view, ctx) {
     avg = 0;
     samples = 0;
     lastFrameAt = 0;
+    candleOut = false;
+    candleHotSince = 0;
+    modeSuccess = false;
     timers.forEach((timer) => clearTimeout(timer));
     timers = [];
     cancelAnimationFrame(raf);
     els.value.textContent = '0';
     els.gauge.style.width = '0%';
     els.hold.textContent = '0.0 / 2.0 秒';
-    els.rig.style.setProperty('--air', '0');
-    els.paper.style.transform = 'rotate(-14deg)';
+    resetScene();
     els.stop.hidden = true;
     els.start.hidden = false;
     els.start.disabled = false;
