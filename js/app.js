@@ -1,6 +1,6 @@
 import { store } from './store.js';
 import { APP_VERSION } from './version.js';
-import { IS_PAID, IS_FLAGSHIP, PRO_URL } from './edition.js';
+import { IS_PAID, IS_FLAGSHIP, EDITION_LABEL } from './edition.js';
 import { icon, logoMark } from './icons.js';
 import { toast } from './ui.js';
 import { setSoundEnabled } from './audio.js';
@@ -55,7 +55,7 @@ function shell() {
     '<span class="star-counter" data-point-counter title="练习和进步积分">' + icon('award', 17) + '<strong>0</strong><em>积分</em></span>' +
     '<a class="pricing-link" href="/pricing.html">套餐</a>' +
     '<a class="icon-button" href="#/settings" aria-label="设置" title="设置">' + icon('settings', 21) + '</a>' +
-    (IS_PAID ? '<a class="pro-link" data-switch-free href="/" title="切换到免费版">免费版</a>' : '<a class="btn btn-small btn-primary pro-link" href="' + PRO_URL + '" title="了解专业版">专业版</a>') +
+    '<span class="edition-badge">' + EDITION_LABEL + '</span>' +
     '</div>' +
     '</header>' +
     '<main id="view" class="view" tabindex="-1"></main>' +
@@ -67,11 +67,6 @@ function shell() {
     navigation.map((item) => '<a data-tab="' + item.id + '" href="' + item.href + '">' + icon(item.icon, 23) + '<span>' + item.label + '</span></a>').join('') +
     '</nav>' +
     '<div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>';
-  app.querySelector('[data-switch-free]')?.addEventListener('click', (event) => {
-    event.preventDefault();
-    localStorage.setItem('songqi-edition-preference', 'free');
-    window.location.href = '/';
-  });
 }
 
 function maybeShowSetup() {

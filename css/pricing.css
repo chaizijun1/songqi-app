@@ -302,3 +302,117 @@
   color: var(--coral-deep);
   font-size: 0.62rem;
 }
+
+/* Keep the three-plan comparison as three columns on tablet and phone. */
+@media (max-width: 840px) {
+  .pricing-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .pricing-card {
+    min-width: 0;
+    padding: 14px 10px;
+    border-radius: 15px;
+  }
+
+  .pricing-card-head h2 {
+    font-size: 1rem;
+  }
+
+  .pricing-card-head p {
+    font-size: 0.56rem;
+    line-height: 1.4;
+  }
+
+  .pricing-tag {
+    font-size: 0.48rem;
+  }
+
+  .pricing-price {
+    gap: 2px;
+    margin: 12px 0 9px;
+  }
+
+  .pricing-price b {
+    font-size: 1.65rem;
+  }
+
+  .pricing-price small {
+    font-size: 0.5rem;
+  }
+
+  .pricing-cta {
+    min-height: 34px;
+    padding: 6px 4px;
+    font-size: 0.57rem;
+  }
+
+  .pricing-list {
+    gap: 5px;
+    margin-top: 12px;
+    padding-top: 11px;
+  }
+
+  .pricing-list li {
+    padding-left: 11px;
+    font-size: 0.53rem;
+    line-height: 1.45;
+  }
+
+  .pricing-list li::before {
+    font-size: 0.55rem;
+  }
+
+  .pricing-badge {
+    right: 6px;
+    top: -8px;
+    padding: 2px 5px;
+    font-size: 0.45rem;
+  }
+}
+
+@media (max-width: 430px) {
+  .pricing-page {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .pricing-grid {
+    gap: 5px;
+  }
+
+  .pricing-card {
+    padding: 11px 7px;
+    border-radius: 13px;
+  }
+
+  .pricing-card-head h2 {
+    font-size: 0.88rem;
+  }
+
+  .pricing-card-head p {
+    display: none;
+  }
+
+  .pricing-price b {
+    font-size: 1.35rem;
+  }
+
+  .pricing-price small {
+    font-size: 0.45rem;
+  }
+
+  .pricing-cta {
+    font-size: 0.51rem;
+  }
+
+  .pricing-list li {
+    font-size: 0.49rem;
+    line-height: 1.4;
+  }
+
+  .pricing-upgrade {
+    font-size: 0.5rem;
+  }
+}
