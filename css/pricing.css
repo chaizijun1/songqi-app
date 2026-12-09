@@ -137,6 +137,7 @@
 }
 
 .pricing-price {
+  min-height: 61px;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -298,9 +299,10 @@
 }
 
 .pricing-upgrade {
-  margin: -4px 0 12px;
+  margin: 8px 0 0;
   color: var(--coral-deep);
   font-size: 0.62rem;
+  text-align: center;
 }
 
 /* Keep the three-plan comparison as three columns on tablet and phone. */
@@ -330,6 +332,7 @@
   }
 
   .pricing-price {
+    min-height: 50px;
     gap: 2px;
     margin: 12px 0 9px;
   }
