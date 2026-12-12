@@ -614,6 +614,11 @@ export const store = {
     }
 
     const perfect = this.awardPerfectBonus({ type, score, label: '练习满分奖励' });
+    const unitPoints = effective ? 1 : 0;
+    const effectivePoints = unitPoints + effectiveAward.total;
+    if (effective) {
+      effectiveAward.reason = [unitPoints ? '有效练习 +1' : '', effectiveAward.reason].filter(Boolean).join('；');
+    }
 
     const afterEntries = this.todayPracticeEntries();
     const goal = dailyGoalStatus(afterEntries);
@@ -622,9 +627,9 @@ export const store = {
       dailyBonus = goal.bonus;
       this.state.dailyGoalAwards[day] = true;
     }
-    const total = effectiveAward.total + dailyBonus;
+    const total = effectivePoints + dailyBonus;
     const applied = this.applyPoints(total);
-    if (effectiveAward.total) this.addLedger('practice_effective', effectiveAward.total, effectiveAward.reason, { type, score, count: this.state.effectivePractice.count });
+    if (effectivePoints) this.addLedger('practice_effective', effectivePoints, effectiveAward.reason, { type, score, count: this.state.effectivePractice.count });
     if (dailyBonus) this.addLedger('daily', dailyBonus, '今日练习目标达成：3 次 / 2 类');
     this.syncClinicalPractice({ type, initial, score, date: new Date().toISOString() });
     this.touchActivity();
@@ -637,7 +642,7 @@ export const store = {
       dailyBonus,
       effective,
       effectiveCount: this.state.effectivePractice.count, effectiveToday: this.state.effectivePractice.dayCount, perfect,
-      effectivePoints: effectiveAward.total,
+      effectivePoints,
       reason: dailyBonus ? (effectiveAward.reason ? effectiveAward.reason + '；每日目标 +' + dailyBonus : '每日目标 +' + dailyBonus) : (effective ? effectiveAward.reason || '有效练习已记录，尚未到 20 个积分节点' : '这次未达到有效练习分数线，不计积分'),
       goal,
       type,
