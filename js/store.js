@@ -7,7 +7,7 @@ const MAX_SESSIONS = 30;
 const defaultState = () => ({
   profile: { name: '', age: '' },
   setupCompleted: false,
-  settings: { reduceMotion: false, soundEffects: true, showPinyin: true, autoStopRecording: true, autoNextQuestion: true, effectiveScoreThreshold: EFFECTIVE_PRACTICE.defaultThreshold, parentPinHash: '' },
+  settings: { reduceMotion: false, soundEffects: true, showPinyin: true, autoStopRecording: true, autoNextQuestion: true, effectiveScoreThreshold: EFFECTIVE_PRACTICE.defaultThreshold, parentPinHash: '', pointsPerYuan: 10 },
   latestReport: null,
   sessions: [],
   baseline: {},
@@ -18,6 +18,7 @@ const defaultState = () => ({
   practiceLog: [],
   points: 0,
   pointsLedger: [],
+  redemptions: [],
   assessmentBest: null,
   dailyGoalAwards: {},
   assessmentAwardDays: {},
@@ -76,6 +77,9 @@ export const store = {
     const s = this.state;
     if (typeof s.setupCompleted !== 'boolean') s.setupCompleted = false;
     if (!s.setupCompleted && ((Array.isArray(s.practiceLog) && s.practiceLog.length) || (Array.isArray(s.sessions) && s.sessions.length))) s.setupCompleted = true;
+    if (!Array.isArray(s.redemptions)) s.redemptions = [];
+    const rate = Number(s.settings?.pointsPerYuan);
+    if (!Number.isFinite(rate) || rate < 1 || rate > 1000) s.settings.pointsPerYuan = 10;
     for (const key of ['sessions', 'practiceLog', 'pointsLedger', 'baseline', 'mastery']) {
       if (!Array.isArray(s[key]) && key !== 'baseline' && key !== 'mastery') s[key] = [];
       if ((key === 'baseline' || key === 'mastery') && (!s[key] || typeof s[key] !== 'object')) s[key] = {};
@@ -552,6 +556,22 @@ export const store = {
     this.syncClinicalCase();
     this.save();
     return clinical.sessions[0];
+  },
+
+  redeemPoints(points) {
+    const value = Number(points);
+    const balance = Number(this.state.points) || 0;
+    const rate = Number(this.state.settings?.pointsPerYuan) || 10;
+    if (!Number.isInteger(value) || value <= 0) throw new Error('请输入大于 0 的整数积分');
+    if (value > balance) throw new Error('积分不足，当前只有 ' + balance + ' 分');
+    const amount = Math.round((value / rate) * 100) / 100;
+    this.state.points = balance - value;
+    const record = { id: 'r-' + Date.now(), date: new Date().toISOString(), points: value, rate, amount };
+    this.state.redemptions.unshift(record);
+    this.state.redemptions = this.state.redemptions.slice(0, 120);
+    this.addLedger('redeem', -value, '兑换 ' + value + ' 积分为 ¥' + amount.toFixed(2), { rate, amount });
+    this.save();
+    return record;
   },
 
   awardPerfectBonus({ type, score, label = '满分奖励' }) {

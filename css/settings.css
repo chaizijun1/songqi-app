@@ -1,0 +1,117 @@
+
+.redeem-box {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+}
+
+.redeem-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.redeem-head b {
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+
+.redeem-head span {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+}
+
+.redeem-box .tiny input {
+  width: 54px;
+  padding: 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.redeem-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 9px 0 5px;
+}
+
+.redeem-row input {
+  width: 108px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+
+.redeem-row span {
+  min-width: 62px;
+  color: var(--coral-deep);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.redeem-row .btn {
+  margin-left: auto;
+}
+
+.redeem-box > small {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ink-faint);
+  font-size: 0.58rem;
+}
+
+.redeem-history {
+  display: grid;
+  gap: 3px;
+  max-height: 132px;
+  overflow: auto;
+}
+
+.redeem-history > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+  color: var(--ink-soft);
+  font-size: 0.6rem;
+}
+
+.redeem-history > div span {
+  flex: 1;
+  min-width: 0;
+}
+
+.redeem-history > div b {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+}
+
+.redeem-history > div em {
+  color: var(--coral-deep);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-style: normal;
+}
+
+@media (max-width: 480px) {
+  .redeem-row input { width: 92px; }
+  .redeem-row span { min-width: 55px; }
+}

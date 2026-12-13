@@ -12,6 +12,9 @@ export function mountSettings(view, ctx) {
   const effectiveCount = Number(state.effectivePractice?.count) || 0;
   const effectiveToday = Number(state.effectivePractice?.dayCount) || 0;
   let parentUnlocked = false;
+  const redeemRate = Number(settings.pointsPerYuan) || 10;
+  const redemptions = Array.isArray(state.redemptions) ? state.redemptions : [];
+  const redemptionHtml = '<div class="redeem-box"><div class="redeem-head"><b>积分兑换</b><span data-redeem-balance>余额 ' + (Number(state.points) || 0) + ' 分</span></div><p class="tiny">汇率 <input type="number" min="1" max="1000" step="1" value="' + redeemRate + '" data-redeem-rate ' + (parentUnlocked ? '' : 'disabled') + '> 积分 = ¥1。兑换只做记录，不自动打款。</p><div class="redeem-row"><input type="number" min="1" step="1" max="' + (Number(state.points) || 0) + '" data-redeem-points placeholder="兑换多少积分"><span data-redeem-amount>¥0.00</span><button class="btn btn-small btn-primary" data-redeem disabled>兑换</button></div><small data-redeem-status>解锁家长密码后可兑换</small><div class="redeem-history" data-redeem-history>' + (redemptions.length ? redemptions.slice(0, 5).map((item) => '<div><span>' + String(item.date || '').slice(0, 10) + '</span><b>' + item.points + ' 积分</b><em>¥' + Number(item.amount || 0).toFixed(2) + '</em></div>').join('') : '<p class="tiny">还没有兑换记录。</p>') + '</div></div>';
   const baselineEntries = Object.entries(state.baseline || {}).filter(([, item]) => Number.isFinite(item?.noiseMs));
   const baselineText = baselineEntries.length
     ? baselineEntries.map(([initial, item]) => initial + ' ' + Math.round(item.noiseMs) + ' ms' + (item.n > 1 ? ' · ' + item.n + ' 次' : '')).join('、')
@@ -27,7 +30,7 @@ export function mountSettings(view, ctx) {
     toggle('autoStopRecording', '自动停录', '读完停顿约 0.3 秒自动结束；关掉后需要再点一次麦克风结束。', settings.autoStopRecording !== false) +
     toggle('autoNextQuestion', '测评自动下一题', '录音完成后自动进入下一个音；关掉后手动点“下一个”。', settings.autoNextQuestion !== false) +
     '<p class="tiny">麦克风处理：为了保留气流的高频细节，工具会请求关闭降噪和自动增益。不同浏览器可能不完全支持。</p></div>' +
-    '<div class="card settings-card"><div class="card-topline"><span class="kicker">积分</span><span class="soft-chip">只用于成长反馈</span></div><h2>积分怎么来？</h2><p class="tiny">积分鼓励持续练习和真实进步，不兑换现金，也不会因为版本升级清空。</p>' +
+    '<div class="card settings-card"><div class="card-topline"><span class="kicker">积分</span><span class="soft-chip">可兑换家庭奖励</span></div><h2>积分怎么来？</h2><p class="tiny">积分鼓励持续练习和真实进步，可兑换为家庭奖励记录；兑换只做记录，不自动打款，也不会因为版本升级清空。</p>' +
       '<div class="effective-control"><div class="effective-head"><b>有效练习分数线</b><span>当前 ' + threshold + ' 分 · 今日有效 ' + effectiveToday + ' 个 / 累计 ' + effectiveCount + ' 个</span></div><p class="tiny">只有达到这条线的练习才计入有效练习。建议：刚接触 60–70，能稳定完成 80，大多数练习稳定 85，要求较高 90。</p><div class="threshold-row">' + EFFECTIVE_PRACTICE.thresholds.map((n) => '<button class="threshold-chip ' + (n === threshold ? 'is-active' : '') + '" data-effective-threshold="' + n + '" ' + (parentUnlocked ? '' : 'disabled') + '>' + n + ' 分</button>').join('') + '</div><div class="parent-control"><input type="password" inputmode="numeric" maxlength="6" data-parent-pin placeholder="' + (settings.parentPinHash ? '输入家长密码解锁' : '设置 4–6 位家长密码') + '"><button class="btn btn-small btn-ghost" data-parent-action>' + (settings.parentPinHash ? '解锁修改' : '设置家长密码') + '</button><small data-parent-status>家长密码保护，孩子不能直接改分数线。</small></div><button class="text-link setup-reopen" data-open-setup>重新打开设置向导 ' + icon('arrow', 15) + '</button></div>' +
       '<div class="points-rule-list">' +
       '<div class="points-rule"><b>有效练习</b><span>达到分数线才算，按天重新累计；每个有效练习 +1，另外每 20 个 +5，每 50 个额外 +10，100 个再 +20，150 个再 +30。昨天拿过的节点，今天可以再拿。</span></div>' +
@@ -37,7 +40,7 @@ export function mountSettings(view, ctx) {
       '<div class="points-rule"><b>测评</b><span>首次只建立基线，不加分；之后刷新个人最好且进步 ≥2 分，按档位 +' + ASSESSMENT_TIERS.filter((tier) => tier.points > 0).map((tier) => tier.min + '分档+' + tier.points).join(' / ') + '，再加最多 15 分进步奖励。每天只领一次；低于 40 且无进步最多扣 1 分。</span></div>' +
       '<div class="points-rule"><b>无限闯关</b><span>每 20 题块均分 ≥75：+5；100 题再 +15；200 题再 +30；完成本轮再 +20。每个模式每天的每个里程碑只计一次。</span></div>' +
       '<div class="points-rule muted"><b>不计分</b><span>重录、跳过、低于当前分数线的练习不计入有效练习。达到分数线的重复练习可以继续累计；每天重新累计，第二天同一个节点可以再次获得。</span></div>' +
-    '</div></div>' +
+    '</div>' + redemptionHtml + '</div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">麦克风</span><span class="soft-chip">一拳距离</span></div><h2>先让麦克风听清楚</h2><ul class="check-list compact"><li>' + icon('check', 16) + '<span>把麦克风放在嘴巴前方约一拳远，不要正对着吹气口。</span></li><li>' + icon('check', 16) + '<span>先安静两秒，让页面完成环境校准。</span></li><li>' + icon('check', 16) + '<span>如果一直听不到，检查地址栏旁的麦克风权限。</span></li></ul><div class="settings-inline"><a class="btn btn-small btn-primary" href="#/practice/blow">' + icon('wind', 16) + '去吹气测试</a><a class="text-link" href="#/practice/pair">校准不送气基线 ' + icon('arrow', 15) + '</a></div></div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">气流基线</span><span class="soft-chip">自动保存</span></div><h2>基线会一直保留</h2><p class="tiny">当前：' + baselineText + '。刷新页面、关闭浏览器或应用升级都不会清空它；只有你重新校准，或点下面的“清除基线”才会替换/删除。</p><div class="settings-inline"><a class="btn btn-small btn-primary" href="#/practice/pair?focus=p&recalibrate=1">' + icon('target', 16) + '重新校准</a><button class="btn btn-small btn-danger" data-clear-baseline' + (baselineEntries.length ? '' : ' disabled') + '>' + icon('trash', 15) + '清除基线</button></div></div>' +
     '<div class="card settings-card"><div class="card-topline"><span class="kicker">数据</span><span class="soft-chip">' + (state.sessions?.length || 0) + ' 次测评</span></div><h2>你的记录，你说了算</h2><p class="tiny">分数、积分、练习记录和基线保存在浏览器的 localStorage 里，并自动保留一份本机备份。录音不保存；换设备或清理站点数据前建议先“导出记录”。</p><div class="settings-inline"><button class="btn btn-small btn-ghost" data-import>' + icon('upload', 16) + '导入记录</button><input type="file" accept=".json,application/json" data-import-file hidden><button class="btn btn-small btn-ghost" data-export>' + icon('download', 16) + '导出记录</button><button class="btn btn-small btn-danger" data-reset>' + icon('trash', 15) + '清空所有数据</button></div></div>' +
@@ -80,14 +83,16 @@ export function mountSettings(view, ctx) {
       if (!settings.parentPinHash) {
         settings.parentPinHash = await store.setParentPin(pin);
         parentUnlocked = true;
-        if (parentStatus) parentStatus.textContent = '家长密码已设置，可以调整分数线。';
+        if (parentStatus) parentStatus.textContent = '家长密码已设置，可以调整分数线和兑换。';
         if (pinInput) pinInput.value = '';
         refreshThresholdUI();
+        refreshRedeemUI();
       } else if (await store.verifyParentPin(pin)) {
         parentUnlocked = true;
-        if (parentStatus) parentStatus.textContent = '已解锁，可以调整分数线。';
+        if (parentStatus) parentStatus.textContent = '已解锁，可以调整分数线和兑换。';
         if (pinInput) pinInput.value = '';
         refreshThresholdUI();
+        refreshRedeemUI();
       } else {
         if (parentStatus) parentStatus.textContent = '密码不对，分数线保持锁定。';
       }
@@ -105,6 +110,61 @@ export function mountSettings(view, ctx) {
       if (parentStatus) parentStatus.textContent = '分数线已设为 ' + value + ' 分。';
     });
   });
+  const redeemPointsInput = view.querySelector('[data-redeem-points]');
+  const redeemAmount = view.querySelector('[data-redeem-amount]');
+  const redeemButton = view.querySelector('[data-redeem]');
+  const redeemRateSelect = view.querySelector('[data-redeem-rate]');
+  const redeemStatus = view.querySelector('[data-redeem-status]');
+  const redeemBalance = view.querySelector('[data-redeem-balance]');
+  const redeemHistory = view.querySelector('[data-redeem-history]');
+  function updateRedeemAmount() {
+    const points = Number(redeemPointsInput?.value) || 0;
+    const rate = Number(settings.pointsPerYuan) || 10;
+    if (redeemAmount) redeemAmount.textContent = '¥' + (points / rate).toFixed(2);
+  }
+  function refreshRedeemUI() {
+    const balance = Number(store.state.points) || 0;
+    if (redeemBalance) redeemBalance.textContent = '余额 ' + balance + ' 分';
+    if (redeemRateSelect) redeemRateSelect.disabled = !parentUnlocked;
+    if (redeemButton) redeemButton.disabled = !parentUnlocked || balance <= 0;
+    if (redeemPointsInput) redeemPointsInput.max = String(balance);
+    if (redeemStatus) redeemStatus.textContent = parentUnlocked ? '已解锁，可以兑换。' : '解锁家长密码后可兑换';
+    updateRedeemAmount();
+  }
+  function renderRedeemHistory() {
+    if (!redeemHistory) return;
+    const list = Array.isArray(store.state.redemptions) ? store.state.redemptions : [];
+    redeemHistory.innerHTML = list.length ? list.slice(0, 5).map((item) => '<div><span>' + String(item.date || '').slice(0, 10) + '</span><b>' + item.points + ' 积分</b><em>¥' + Number(item.amount || 0).toFixed(2) + '</em></div>').join('') : '<p class="tiny">还没有兑换记录。</p>';
+  }
+  redeemPointsInput?.addEventListener('input', updateRedeemAmount);
+  redeemRateSelect?.addEventListener('change', () => {
+    if (!parentUnlocked) return;
+    const rate = Number(redeemRateSelect.value);
+    if (!Number.isFinite(rate) || rate < 1 || rate > 1000) {
+      redeemRateSelect.value = String(settings.pointsPerYuan || 10);
+      return;
+    }
+    settings.pointsPerYuan = Math.round(rate);
+    store.updateSettings({ pointsPerYuan: Math.round(rate) });
+    if (redeemStatus) redeemStatus.textContent = '汇率已设为 ' + Math.round(rate) + ' 积分 = ¥1。';
+    updateRedeemAmount();
+  });
+  redeemButton?.addEventListener('click', () => {
+    if (!parentUnlocked) return;
+    try {
+      const record = store.redeemPoints(Number(redeemPointsInput?.value));
+      if (redeemStatus) redeemStatus.textContent = '已兑换 ' + record.points + ' 积分，记录 ¥' + record.amount.toFixed(2);
+      if (redeemPointsInput) redeemPointsInput.value = '';
+      document.querySelectorAll('[data-point-counter] strong').forEach((node) => { node.textContent = String(store.state.points); });
+      renderRedeemHistory();
+      refreshRedeemUI();
+      toast('已记录兑换：' + record.points + ' 积分 = ¥' + record.amount.toFixed(2));
+    } catch (error) {
+      if (redeemStatus) redeemStatus.textContent = error.message || '兑换失败';
+    }
+  });
+  refreshRedeemUI();
+
   refreshThresholdUI();
 
   view.querySelector('[data-clear-baseline]')?.addEventListener('click', async () => {
